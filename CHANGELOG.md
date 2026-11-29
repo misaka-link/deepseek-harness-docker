@@ -4,6 +4,17 @@
 
 ---
 
+## [v1.0.2] - 2026-11-29
+
+### 新增特性与优化
+- **内置 DSH 核心升级至 `@deepseek-ai/dsh@0.2.3-alpha.3`**：同步更新供应链哈希与版本兼容矩阵（推荐版本与兼容区间上界更新为 `<=0.2.3-alpha.3`，最低兼容基线保持 `0.2.3-alpha.2`）；`standard` / `market` / `full` 变体开箱支持上游新增的 Linux 原生 LibreOffice 文档引擎、语音识别/朗读（TTS）与连接器管理页。
+- **默认关闭容器 Chromium 崩溃恢复提示气泡**：`scripts/chromium-docker` 与 `/etc/chromium.d/no-crash-bubble` 默认注入 `--hide-crash-restore-bubble`；桌面管理器在浏览器启停时自动清理非活跃残留 `Singleton*` 锁文件，并原子重置持久化 Profile（`Default/Preferences`、`Profile */Preferences` 与 `Local State`）的异常退出标记，消除容器重建或桌面休眠唤醒后的「要恢复页面吗？」弹窗与跨容器锁冲突。
+- **适配 `mini` 变体原生 LibreOffice 二进制裁剪**：针对上游切换的 `@deepseek-ai/libreoffice-kit-linux-{x64,arm64}-glibc` 原生包（约 244 MB），在 `mini` 构建阶段自动裁剪其 `bin/` 与 `program/` 目录并保留包外壳，配合上游依赖去重，`mini` 镜像体积由约 `2.39 GB` 进一步缩减至约 `1.87 GB`。
+
+### 缺陷修复
+- **补齐 `0.2.3-alpha.3` 退役包自动清理**：将上游移除的 `@deepseek-ai/dsh-tool-executor-native`、`@deepseek-ai/dsh-tool-executor-ptc`、`@deepseek-ai/dsh-tool-office` 纳入存量数据卷启动清理清单，避免升级后产生幽灵 bundle 告警。
+- **修复同工程版本远端缓存倒挂导致误报「未适配」**：`gateway/src/dsh/version-service.js` 在远端返回同工程版本但内置 DSH 基线早于本镜像的陈旧 `version.json` 时自动跳过，并在采纳远端新版元数据时安全合并本地已适配版本列表。
+
 ## [v1.0.1] - 2026-11-28
 
 ### 缺陷修复

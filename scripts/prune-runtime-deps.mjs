@@ -15,6 +15,7 @@
  *      - 目录 test|tests|__tests__|docs|examples（包内测试与文档目录）
  *      - prebuilds/ 下非 linux-x64/linux-arm64 子目录（跨平台原生预编译包）
  *      - libreoffice-kit-wasm 的 assets/*（Office 渲染 wasm 资源，保留外壳）
+ *      - libreoffice-kit-linux-* 的 bin/ 与 program/（0.2.3-alpha.3+ Linux 原生 LibreOffice 二进制，保留外壳）
  *      - 目录 sherpa-onnx-* 的 *.so 与 lib/（本地语音模型原生库，保留外壳）
  *   5. 严格保护（绝不删除）:
  *      - package.json
@@ -211,8 +212,22 @@ function pruneDirectory(currentDir) {
         continue;
       }
 
-      // 规则 D: libreoffice-kit-wasm/assets/*
-      // 如果当前正要进入 libreoffice-kit-wasm/assets，对 assets 内的所有子目录直接清理
+      // 规则 D: libreoffice-kit-wasm/assets/* 及 libreoffice-kit-linux-*/{bin,program}
+      // mini 变体不承担本地 Office 渲染任务，裁剪体积最大的 LibreOffice 资源但保留包外壳与 package.json
+      if (currentDirName.startsWith('libreoffice-kit-linux-') && (dirName === 'bin' || dirName === 'program')) {
+        try {
+          const sz = getDirSizeBytes(fullPath);
+          totalFreedBytes += sz;
+          deletedDirsCount++;
+          if (!dryRun) {
+            fs.rmSync(fullPath, { recursive: true, force: true });
+          }
+        } catch (e) {
+          console.warn(`[prune-runtime-deps] 警告: 删除 libreoffice-kit 原生目录失败 ${fullPath}:`, e.message);
+        }
+        continue;
+      }
+
       if (currentDirName === 'libreoffice-kit-wasm' && dirName === 'assets') {
         try {
           const assetEntries = fs.readdirSync(fullPath, { withFileTypes: true });

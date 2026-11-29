@@ -66,9 +66,9 @@ RUN USE_CHINA_MIRROR="${USE_CHINA_MIRROR}" /usr/local/sbin/dsh-apt-install \
       curl
 
 # 全局安装 DeepSeek Harness 官方 CLI 与 pnpm (固定版本 + 校验完整性 + 安装期不执行包脚本)
-ARG DSH_VERSION="0.2.3-alpha.2"
+ARG DSH_VERSION="0.2.3-alpha.3"
 ARG PNPM_VERSION="12.5.1"
-ARG DSH_INTEGRITY="sha512-mi5hq96nk5x6HPU6gkcHSUZEKs0/xoyd8MV7GCTDpULYlcJVIUkfn5JiNv+UAMaV22VO4VQwbLWnjkFBV5b/ig=="
+ARG DSH_INTEGRITY="sha512-oyhEaAD52NzCU+rCW8yTTKnMh8K1OaG0y6CEf3pY9HWslwwlnCnDkstk2WmeIi51ByTZOoROQdUBrV4VRcAttg=="
 RUN set -eux; \
     TARGET_PKG="@deepseek-ai/dsh@${DSH_VERSION}"; \
     echo "===> [builder] 正在安装 DeepSeek Harness 官方核心: ${TARGET_PKG} (pnpm@${PNPM_VERSION})..."; \
@@ -301,6 +301,9 @@ RUN set -eux; \
       find /usr/lib/chromium/locales -mindepth 1 -maxdepth 1 -type f ! -name 'zh-CN.pak' ! -name 'zh-TW.pak' ! -name 'en-US.pak' ! -name 'en-GB.pak' ! -name 'ja.pak' ! -name 'es.pak' ! -name 'fr.pak' ! -name 'de.pak' ! -name 'ru.pak' ! -name 'pt-BR.pak' -delete; \
       mkdir -p /etc/chromium/policies/managed; \
       printf '{"CommandLineFlagSecurityWarningsEnabled": false}\n' > /etc/chromium/policies/managed/disable-flag-warning.json; \
+      mkdir -p /etc/chromium.d; \
+      printf 'export CHROMIUM_FLAGS="${CHROMIUM_FLAGS:-} --hide-crash-restore-bubble"\n' > /etc/chromium.d/no-crash-bubble; \
+      chmod 0644 /etc/chromium.d/no-crash-bubble; \
     else \
       echo "===> mini 变体：跳过桌面与 Chromium 依赖，仅保留中文字体 (fonts-wqy-microhei)"; \
       USE_CHINA_MIRROR="${USE_CHINA_MIRROR}" /usr/local/sbin/dsh-apt-install \

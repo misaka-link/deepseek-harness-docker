@@ -23,6 +23,50 @@ const {
   evaluateTargetVersion: evaluateCompatTarget
 } = require('./compat-policy');
 
+function resolveDshBaseline(meta) {
+  const candidates = [
+    meta?.supply?.dshVersion,
+    meta?.compatibilityV1?.recommendedDsh
+  ];
+  for (const c of candidates) {
+    if (isSemver(c)) return String(c).trim();
+  }
+  return '';
+}
+
+function mergeLocalAdaptedVersions(remoteCompat, localCompat) {
+  if (!remoteCompat || typeof remoteCompat !== 'object') return remoteCompat;
+  const localAdapted = Array.isArray(localCompat?.adaptedVersions) ? localCompat.adaptedVersions : [];
+  if (localAdapted.length === 0) return remoteCompat;
+
+  const remoteMin = (isSemver(remoteCompat.minDsh) && compareSemver(remoteCompat.minDsh, ENGINE_FLOOR) > 0)
+    ? String(remoteCompat.minDsh).trim()
+    : ENGINE_FLOOR;
+  const remoteRules = Array.isArray(remoteCompat.rules) ? remoteCompat.rules : [];
+  const baseAdapted = Array.isArray(remoteCompat.adaptedVersions) ? remoteCompat.adaptedVersions : [];
+  const seen = new Set(baseAdapted.map((v) => String(v).trim()));
+  const merged = [...baseAdapted];
+
+  const isBlockedByRemoteRule = (ver) => remoteRules.some((rule) => {
+    const pattern = rule && (rule.pattern || rule.range);
+    if (!pattern) return false;
+    const level = rule.level || 'warning';
+    if (level !== 'danger' && level !== 'warning') return false;
+    return matchSemverPattern(ver, pattern);
+  });
+
+  for (const rawVer of localAdapted) {
+    const ver = String(rawVer || '').trim();
+    if (!isSemver(ver) || seen.has(ver)) continue;
+    if (compareSemver(ver, remoteMin) < 0) continue;
+    if (isBlockedByRemoteRule(ver)) continue;
+    seen.add(ver);
+    merged.push(ver);
+  }
+
+  return { ...remoteCompat, adaptedVersions: merged };
+}
+
 class VersionService {
   constructor() {
     this.cacheTTL = 10 * 60 * 1000;
@@ -145,9 +189,18 @@ class VersionService {
           if (resp.ok) {
             const data = await resp.json();
             if (data && data.project && data.latest && data.latest.version) {
-              if (compareSemver(data.latest.version, local.latest?.version || '0.0.0') < 0) {
+              const verCmp = compareSemver(data.latest.version, local.latest?.version || '0.0.0');
+              if (verCmp < 0) {
                 console.warn(`[version-service] 通道 ${url} 返回陈旧版本 (v${data.latest.version} < 本地已知 v${local.latest?.version})，跳过该通道`);
                 continue;
+              }
+              if (verCmp === 0) {
+                const localDshBase = resolveDshBaseline(local);
+                const remoteDshBase = resolveDshBaseline(data);
+                if (localDshBase && (!remoteDshBase || compareSemver(remoteDshBase, localDshBase) < 0)) {
+                  console.warn(`[version-service] 通道 ${url} 同版本 v${data.latest.version} 返回陈旧内置 DSH 基线 (远端 ${remoteDshBase || 'missing'} < 本地 ${localDshBase})，跳过该通道`);
+                  continue;
+                }
               }
               if (!data.latest.changelogList && local.latest?.changelogList) {
                 data.latest.changelogList = local.latest.changelogList;
@@ -159,7 +212,9 @@ class VersionService {
                 data.history = local.history;
               }
               if (!data.compatibilityV1 && local.compatibilityV1) {
-                data.compatibilityV1 = local.compatibilityV1;
+                data.compatibilityV1 = { ...local.compatibilityV1 };
+              } else if (data.compatibilityV1 && local.compatibilityV1) {
+                data.compatibilityV1 = mergeLocalAdaptedVersions(data.compatibilityV1, local.compatibilityV1);
               }
               this.cachedMeta = data;
               this.lastFetched = Date.now();

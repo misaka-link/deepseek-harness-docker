@@ -32,7 +32,10 @@ const KNOWN_REMOVED_BUNDLES = Object.freeze([
   '@deepseek-ai/dsh-webhook-github',
   '@deepseek-ai/dsh-subagent-in-process-driver',
   '@deepseek-ai/dsh-deepseek-account-platform',
-  '@deepseek-ai/dsh-client-ui-settings-plugins'
+  '@deepseek-ai/dsh-client-ui-settings-plugins',
+  '@deepseek-ai/dsh-tool-executor-native',
+  '@deepseek-ai/dsh-tool-executor-ptc',
+  '@deepseek-ai/dsh-tool-office'
 ]);
 
 function defaultInstallAnchors(env = process.env) {

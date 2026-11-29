@@ -76,6 +76,11 @@ try {
     eq(r.pruned, [GHOST], 'A. 仅剔除已知下线幽灵条目');
     eq(pkg.dsh.profile.bundles, ['@deepseek-ai/dsh-base', '@fake/ok', SIDE, '@deepseek-ai/dsh-web-app'], 'A2. 保留其余条目与顺序');
     ok(KNOWN_REMOVED_BUNDLES.includes(GHOST), 'A3. GHOST 在已知下线清单中');
+    ok(
+      ['@deepseek-ai/dsh-tool-executor-native', '@deepseek-ai/dsh-tool-executor-ptc', '@deepseek-ai/dsh-tool-office']
+        .every((n) => KNOWN_REMOVED_BUNDLES.includes(n)),
+      'A4. 0.2.3-alpha.3 退役/更名包均在已知下线清单中'
+    );
   }
 
   // B/C/D. 幂等、受保护核心、模式与 extra 列表

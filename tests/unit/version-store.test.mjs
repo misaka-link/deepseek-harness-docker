@@ -65,30 +65,30 @@ const verOf = (dir) => JSON.parse(fs.readFileSync(path.join(dir, 'package.json')
 
 try {
   // A/B/C: 完整性判定
-  makeReady('0.2.3-alpha.2');
-  makeHalfBaked('0.2.3-alpha.3');
+  makeReady(FALLBACK_DSH_VERSION);
+  makeHalfBaked('0.2.3-alpha.99');
   makeReady('0.2.4', { abi: '999' });
   makeReady('0.2.5', { arch: 'mips' });
   fs.mkdirSync(path.join(STORE, '.staging', 'junk'), { recursive: true });
 
-  check('A. getCachedVersions 仅返回通过 .ready + ABI + arch 校验的版本', JSON.stringify(mgr.getCachedVersions()) === JSON.stringify(['0.2.3-alpha.2']));
+  check('A. getCachedVersions 仅返回通过 .ready + ABI + arch 校验的版本', JSON.stringify(mgr.getCachedVersions()) === JSON.stringify([FALLBACK_DSH_VERSION]));
   check('B. versionsCacheDir 指向持久化版本库', mgr.versionsCacheDir === STORE);
 
   // F: 统计
-  mgr.lastKnownVersion = '0.2.3-alpha.2';
+  mgr.lastKnownVersion = FALLBACK_DSH_VERSION;
   const stats = mgr.getVersionsStoreStats();
   check('C. getVersionsStoreStats 返回 4 个条目、active 与 pinned 标记准确',
-    stats.ok && stats.versions.length === 4 && stats.versions.find((v) => v.version === '0.2.3-alpha.2')?.active === true);
+    stats.ok && stats.versions.length === 4 && stats.versions.find((v) => v.version === FALLBACK_DSH_VERSION)?.active === true);
 
   // D: 删除保护
-  check('D1. 拒绝删除活动版本', mgr.deleteCachedVersion('0.2.3-alpha.2').ok === false);
+  check('D1. 拒绝删除活动版本', mgr.deleteCachedVersion(FALLBACK_DSH_VERSION).ok === false);
   mgr.lastKnownVersion = '0.2.4';
   check('D2. 拒绝删除出厂基准版本 ' + FALLBACK_DSH_VERSION, mgr.deleteCachedVersion(FALLBACK_DSH_VERSION).ok === false);
   check('D3. 拒绝目录穿越版本号', mgr.deleteCachedVersion('../../etc').ok === false);
-  check('D4. 允许删除半成品归档', mgr.deleteCachedVersion('0.2.3-alpha.3').ok === true && !fs.existsSync(path.join(STORE, '0.2.3-alpha.3')));
+  check('D4. 允许删除半成品归档', mgr.deleteCachedVersion('0.2.3-alpha.99').ok === true && !fs.existsSync(path.join(STORE, '0.2.3-alpha.99')));
 
   // E: GC 保留策略
-  const baseDir = path.join(STORE, '0.2.3-alpha.2');
+  const baseDir = path.join(STORE, FALLBACK_DSH_VERSION);
   fs.utimesSync(baseDir, new Date(Date.now() - 9000), new Date(Date.now() - 9000));
   for (const [v, ageMs] of [['0.2.6', 4000], ['0.2.7', 3000], ['0.2.8', 2000], ['0.2.9', 1000]]) {
     const dir = makeReady(v);
@@ -96,9 +96,9 @@ try {
     fs.utimesSync(dir, t, t);
   }
   const gc = mgr.gcVersions({ keepN: 2, activeVersion: '0.2.6' });
-  check('E1. GC 保留 keepN=2 (0.2.9, 0.2.8) + 活动 (0.2.6) + 出厂基准 (0.2.3-alpha.2) 并清理 0.2.7',
+  check(`E1. GC 保留 keepN=2 (0.2.9, 0.2.8) + 活动 (0.2.6) + 出厂基准 (${FALLBACK_DSH_VERSION}) 并清理 0.2.7`,
     gc.ok && fs.existsSync(path.join(STORE, '0.2.9')) && fs.existsSync(path.join(STORE, '0.2.8')) &&
-    fs.existsSync(path.join(STORE, '0.2.6')) && fs.existsSync(path.join(STORE, '0.2.3-alpha.2')) &&
+    fs.existsSync(path.join(STORE, '0.2.6')) && fs.existsSync(path.join(STORE, FALLBACK_DSH_VERSION)) &&
     !fs.existsSync(path.join(STORE, '0.2.7')));
   const gcDry = mgr.gcVersions({ keepN: 1, activeVersion: '0.2.6', dryRun: true });
   check('E2. dryRun 不落盘', fs.existsSync(path.join(STORE, '0.2.8')) && Array.isArray(gcDry.removed));

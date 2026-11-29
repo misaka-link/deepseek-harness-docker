@@ -11,8 +11,8 @@
   },
   "supply": {
     "pnpmVersion": "12.5.1",
-    "dshVersion": "0.2.3-alpha.2",
-    "dshIntegrity": "sha512-mi5hq96nk5x6HPU6gkcHSUZEKs0/xoyd8MV7GCTDpULYlcJVIUkfn5JiNv+UAMaV22VO4VQwbLWnjkFBV5b/ig==",
+    "dshVersion": "0.2.3-alpha.3",
+    "dshIntegrity": "sha512-oyhEaAD52NzCU+rCW8yTTKnMh8K1OaG0y6CEf3pY9HWslwwlnCnDkstk2WmeIi51ByTZOoROQdUBrV4VRcAttg==",
     "marketPlugins": {
       "dshmarket": "latest",
       "@hytime/dsh-thinking-effort": "latest"
@@ -20,37 +20,57 @@
     "note": "供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件配置为 latest，每次构建拉取最新社区版本。"
   },
   "latest": {
-    "version": "1.0.1",
-    "releaseDate": "2026-11-28",
-    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.1",
-    "changelog": "修复克隆旧容器配置重建时遗留陈旧 DSH_SUITE_VERSION 导致管理面板误报「发现新版」（#24）；补齐容器浏览器桌面侧栏向导与顺序管理图标；修复经典 docker build（非 BuildKit）构建兼容问题",
+    "version": "1.0.2",
+    "releaseDate": "2026-11-29",
+    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.2",
+    "changelog": "内置 DSH 核心升级至 0.2.3-alpha.3；默认关闭容器 Chromium 崩溃恢复提示气泡并自愈残留锁；适配 mini 变体原生 LibreOffice 二进制裁剪（体积降至约 1.87 GB）；补齐退役包自动清理并修复同版本远端缓存倒挂误报",
     "changelogList": [
-      "修复克隆旧容器环境变量重建时遗留陈旧 DSH_SUITE_VERSION 导致误报「发现新版」（#24）：采信前与镜像内 gateway/package.json 交叉校验，冲突时采用镜像真实版本并在面板提示重建指引",
-      "版本诊断与接口扩展：/admin/api/status 与 /admin/api/version/check 新增 project.versionMismatch / envConflict 字段，versionSources 新增 conflict 标记，8 语言同步展示冲突告警",
-      "补齐「容器浏览器桌面」侧栏向导与顺序调整图标：为 dsh-browser-desktop 注册稳定 guide.id 与 36×36 双色桌面浏览器矢量图标组件",
-      "修复未安装 docker-buildx（经典 docker build）环境下的 Dockerfile 脚本构建兼容性"
+      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.2.3-alpha.3：同步供应链哈希与兼容矩阵（上界扩展至 <=0.2.3-alpha.3，最低兼容基线保持 0.2.3-alpha.2）",
+      "默认关闭容器 Chromium 崩溃恢复提示气泡：注入 --hide-crash-restore-bubble，并在浏览器启停时自动清理残留 Singleton* 锁与原子重置异常退出标记",
+      "适配 mini 变体原生 LibreOffice 二进制裁剪：自动裁剪 libreoffice-kit-linux-{x64,arm64}-glibc 二进制目录并保留包外壳，mini 镜像体积降至约 1.87 GB",
+      "补齐 0.2.3-alpha.3 退役包自动清理：存量数据卷升级时自动剥离已移除的 dsh-tool-executor-native、dsh-tool-executor-ptc 与 dsh-tool-office",
+      "修复同工程版本远端缓存倒挂误报：当远端返回同版本但内置 DSH 基线早于本镜像的陈旧元数据时自动跳过并保留本地适配列表"
     ],
     "changelogI18n": {
       "en": [
-        "Fix false 'Update Available' alert when recreating containers with cloned legacy DSH_SUITE_VERSION ENV (#24): cross-validate against image-baked gateway/package.json and adopt the real image version",
-        "Expose project.versionMismatch, envConflict, and per-source conflict flags in /admin/api/status & /admin/api/version/check with 8-language mismatch warnings in Admin Console",
-        "Add 36×36 two-tone desktop-browser SVG artwork icon and stable guide id for Container Browser Desktop in DSH's right sidebar guide and reorder settings",
-        "Fix Dockerfile helper script generation compatibility on hosts using classic docker build without BuildKit"
+        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.2.3-alpha.3 with updated integrity hash and compatibility range (<=0.2.3-alpha.3, minDsh 0.2.3-alpha.2)",
+        "Suppress Chromium 'Restore pages?' crash bubble by default via --hide-crash-restore-bubble, stale Singleton* lock cleanup, and atomic crash-flag sanitization",
+        "Prune native @deepseek-ai/libreoffice-kit-linux-{x64,arm64}-glibc binaries in mini builds while preserving package shells, shrinking mini images to ~1.87 GB",
+        "Clean up retired 0.2.3-alpha.3 bundles (dsh-tool-executor-native, dsh-tool-executor-ptc, dsh-tool-office) automatically when upgrading existing volumes",
+        "Skip stale same-version remote version.json responses with older DSH baselines to prevent false 'unadapted' warnings during CDN propagation"
       ]
     },
     "dshChangelogList": [
-      "插件市场支持添加 Git 仓库作为插件来源，私有仓库插件也可浏览安装",
-      "新增实验性时间线插件（任务树/阻塞项/进展报告）与代码审阅页面（GitHub PR 集中审阅）",
-      "新增会话状态区域与会话已读/未读状态，完成后提醒未读",
-      "Web 连接模式新增远程登录：独立登录链接或设备配对，并提供标准化连接鉴权 API 供插件注册",
-      "插件页统一管理连接器账号，MCP 支持 OAuth 授权与凭据自动刷新",
-      "新增 Linear / Notion / 腾讯文档 / 飞书 / 企业微信 / 腾讯会议 / 钉钉 连接器插件",
-      "会话持久化新增 SQLite 后端 dsh-session-persistence-sqlite（默认仍为 JSONL，需显式替换 provider）",
-      "Node.js 最低要求提升至 24.22.3（含 2026-11 内置 undici 安全修复），旧 24.x/26.x 不再支持",
-      "同步 Cordis 4.2.0-alpha.1 / Loader 1.2.0-alpha.1 / Include 1.2.0-alpha.1 / Cosmokit 1.10.0-alpha.1"
+      "新增语音输入 DeepSeek 云端识别与实验性语音朗读（TTS）插件",
+      "插件管理页新增「连接器」标签，统一管理官方连接器与自定义 MCP 服务器",
+      "新增实验性 Office 桌面原生预览插件与 IM 即时通讯插件；Linux 端 Office 引擎切换为原生二进制",
+      "文件编辑默认切换为 apply_patch 工具；支持在对话中用 @ 引用已安装插件、通用设置分组与模型拖动排序",
+      "Web 客户端升级至 React 19，ui-slots / ui-primitives / ui-dockkit 拆分动态插件加载，工具扩展升级为可组合 Native/PTC 注册表",
+      "修复通过 npm 安装 DSH 时重复安装 Zod 的磁盘占用问题与多项流式/权限/重连缺陷",
+      "同步 Cordis 4.2.0-alpha.2 / Loader 1.2.0-alpha.2 / Include 1.2.0-alpha.2 / Schemastery 3.20.0-alpha.2"
     ]
   },
   "history": {
+    "1.0.1": {
+      "version": "1.0.1",
+      "releaseDate": "2026-11-28",
+      "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.1",
+      "changelog": "修复克隆旧容器配置重建时遗留陈旧 DSH_SUITE_VERSION 导致管理面板误报「发现新版」（#24）；补齐容器浏览器桌面侧栏向导与顺序管理图标；修复经典 docker build（非 BuildKit）构建兼容问题",
+      "changelogList": [
+        "修复克隆旧容器环境变量重建时遗留陈旧 DSH_SUITE_VERSION 导致误报「发现新版」（#24）：采信前与镜像内 gateway/package.json 交叉校验，冲突时采用镜像真实版本并在面板提示重建指引",
+        "版本诊断与接口扩展：/admin/api/status 与 /admin/api/version/check 新增 project.versionMismatch / envConflict 字段，versionSources 新增 conflict 标记，8 语言同步展示冲突告警",
+        "补齐「容器浏览器桌面」侧栏向导与顺序调整图标：为 dsh-browser-desktop 注册稳定 guide.id 与 36×36 双色桌面浏览器矢量图标组件",
+        "修复未安装 docker-buildx（经典 docker build）环境下的 Dockerfile 脚本构建兼容性"
+      ],
+      "changelogI18n": {
+        "en": [
+          "Fix false 'Update Available' alert when recreating containers with cloned legacy DSH_SUITE_VERSION ENV (#24): cross-validate against image-baked gateway/package.json and adopt the real image version",
+          "Expose project.versionMismatch, envConflict, and per-source conflict flags in /admin/api/status & /admin/api/version/check with 8-language mismatch warnings in Admin Console",
+          "Add 36×36 two-tone desktop-browser SVG artwork icon and stable guide id for Container Browser Desktop in DSH's right sidebar guide and reorder settings",
+          "Fix Dockerfile helper script generation compatibility on hosts using classic docker build without BuildKit"
+        ]
+      }
+    },
     "1.0.0": {
       "version": "1.0.0",
       "releaseDate": "2026-11-27",
@@ -128,9 +148,10 @@
     }
   },
   "compatibility": {
-    "recommendedDsh": "0.2.3-alpha.2",
-    "supportedDshRange": ">=0.1.2-rc.1 <=0.2.3-alpha.2",
+    "recommendedDsh": "0.2.3-alpha.3",
+    "supportedDshRange": ">=0.1.2-rc.1 <=0.2.3-alpha.3",
     "adaptedVersions": [
+      "0.2.3-alpha.3",
       "0.2.3-alpha.2",
       "0.2.2-rc.5",
       "0.2.2-rc.4",
@@ -183,9 +204,10 @@
   "compatibilityV1": {
     "schema": 1,
     "minDsh": "0.2.3-alpha.2",
-    "recommendedDsh": "0.2.3-alpha.2",
-    "supportedDshRange": ">=0.2.3-alpha.2 <=0.2.3-alpha.2",
+    "recommendedDsh": "0.2.3-alpha.3",
+    "supportedDshRange": ">=0.2.3-alpha.2 <=0.2.3-alpha.3",
     "adaptedVersions": [
+      "0.2.3-alpha.3",
       "0.2.3-alpha.2"
     ],
     "rules": [

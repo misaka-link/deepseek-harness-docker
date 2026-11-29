@@ -15,5 +15,6 @@ exec /usr/bin/chromium \
   --disable-default-apps \
   --no-first-run \
   --no-default-browser-check \
+  --hide-crash-restore-bubble \
   --password-store=basic \
   "$@"

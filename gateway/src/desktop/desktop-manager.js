@@ -7,12 +7,290 @@
 
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const net = require('node:net');
 const paths = require('../core/paths');
+const { writeFileAtomicSync } = require('../core/atomic-write');
 const { resolveDesktopLang, mapLocale } = require('../prefs/dsh-prefs');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const CHROMIUM_SINGLETON_FILES = ['SingletonLock', 'SingletonCookie', 'SingletonSocket'];
+
+function isPlainObject(val) {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
+
+function parseProcArgv(cmdline) {
+  if (!cmdline || typeof cmdline !== 'string') return [];
+  return cmdline.split('\0').filter(Boolean);
+}
+
+function isChromiumExecutable(arg0) {
+  if (!arg0 || typeof arg0 !== 'string') return false;
+  const base = path.basename(arg0).toLowerCase();
+  return base === 'chromium'
+    || base === 'chromium-browser'
+    || base === 'chromium-docker'
+    || base === 'chrome'
+    || base === 'google-chrome'
+    || base === 'google-chrome-stable';
+}
+
+function isChromiumProcArgv(argv) {
+  if (!Array.isArray(argv) || argv.length === 0) return false;
+  if (isChromiumExecutable(argv[0])) return true;
+  if (argv.length >= 2 && /^(?:sh|dash|bash)$/.test(path.basename(argv[0]).toLowerCase())) {
+    return isChromiumExecutable(argv[1]);
+  }
+  return false;
+}
+
+function isPidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return Boolean(err && err.code === 'EPERM');
+  }
+}
+
+function isSingletonLockActive(userDataDir, options = {}) {
+  const hostname = options.hostname || os.hostname();
+  const procRoot = options.procRoot || '/proc';
+  const checkPidAlive = typeof options.isPidAlive === 'function' ? options.isPidAlive : isPidAlive;
+  const lockPath = path.join(userDataDir, 'SingletonLock');
+  let target;
+  try {
+    target = fs.readlinkSync(lockPath);
+  } catch {
+    return false;
+  }
+  const m = /^(.+)-(\d+)$/.exec(target);
+  if (!m) return false;
+  const lockHost = m[1];
+  const lockPid = Number(m[2]);
+  if (lockHost !== hostname || !checkPidAlive(lockPid)) return false;
+
+  // 在 Linux /proc 可用时核对 cmdline，防止容器重启后 PID 被非 Chromium 进程复用造成误判
+  try {
+    const raw = fs.readFileSync(path.join(procRoot, String(lockPid), 'cmdline'), 'utf8');
+    const argv = parseProcArgv(raw);
+    if (argv.length > 0) return isChromiumProcArgv(argv);
+  } catch {
+    if (options.procRoot) return false;
+    return true;
+  }
+  return true;
+}
+
+function hasRunningChromiumForDir(userDataDir, options = {}) {
+  const procRoot = options.procRoot || '/proc';
+  const resolvedDir = path.resolve(userDataDir);
+  let entries;
+  try {
+    entries = fs.readdirSync(procRoot);
+  } catch {
+    return false;
+  }
+  const flagPrefix = '--user-data-dir=';
+  for (const name of entries) {
+    if (!/^\d+$/.test(name)) continue;
+    const pid = Number(name);
+    if (pid === process.pid) continue;
+    let raw;
+    try {
+      raw = fs.readFileSync(path.join(procRoot, name, 'cmdline'), 'utf8');
+    } catch {
+      continue;
+    }
+    const argv = parseProcArgv(raw);
+    if (!isChromiumProcArgv(argv)) continue;
+    for (let i = 1; i < argv.length; i++) {
+      const arg = argv[i];
+      if (arg.startsWith(flagPrefix)) {
+        const dirVal = arg.slice(flagPrefix.length);
+        if (dirVal && path.resolve(dirVal) === resolvedDir) return true;
+      } else if (arg === '--user-data-dir' && argv[i + 1]) {
+        if (path.resolve(argv[i + 1]) === resolvedDir) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * 在确认无活跃 Chromium 实例占用 userDataDir 时，清理残留的 Singleton 锁文件/悬空符号链接
+ * （如容器重建后主机名变更遗留的 SingletonLock 导致 Profile in use 启动失败）。
+ *
+ * @param {string} userDataDir
+ * @param {{ hostname?: string, procRoot?: string, isPidAlive?: (pid: number) => boolean, isActive?: (dir: string) => boolean }} [options]
+ * @returns {{ cleaned: string[], skippedActive: boolean }}
+ */
+function cleanupStaleChromiumLocks(userDataDir, options = {}) {
+  const result = { cleaned: [], skippedActive: false };
+  if (!userDataDir || typeof userDataDir !== 'string') return result;
+
+  try {
+    if (!fs.statSync(userDataDir).isDirectory()) return result;
+  } catch {
+    return result;
+  }
+
+  const active = typeof options.isActive === 'function'
+    ? Boolean(options.isActive(userDataDir))
+    : (isSingletonLockActive(userDataDir, options) || hasRunningChromiumForDir(userDataDir, options));
+
+  if (active) {
+    result.skippedActive = true;
+    return result;
+  }
+
+  for (const name of CHROMIUM_SINGLETON_FILES) {
+    const filePath = path.join(userDataDir, name);
+    try {
+      // 使用 lstatSync 以检测目标不存在的悬空符号链接（existsSync 对断链返回 false）
+      fs.lstatSync(filePath);
+    } catch {
+      continue;
+    }
+    try {
+      fs.rmSync(filePath, { force: true });
+      result.cleaned.push(name);
+    } catch {}
+  }
+
+  return result;
+}
+
+function readJsonFileSafe(filePath) {
+  let st;
+  try {
+    st = fs.statSync(filePath);
+  } catch {
+    return { missing: true };
+  }
+  if (!st.isFile()) return { missing: true };
+
+  let raw;
+  try {
+    raw = fs.readFileSync(filePath, 'utf8');
+  } catch (err) {
+    return { error: `read failed (${filePath}): ${err.message}` };
+  }
+
+  try {
+    const data = JSON.parse(raw);
+    if (!isPlainObject(data)) {
+      return { error: `invalid json root (${filePath}): expected object` };
+    }
+    return { data, mode: (st.mode & 0o777) || 0o600 };
+  } catch (err) {
+    return { error: `corrupt json (${filePath}): ${err.message}` };
+  }
+}
+
+/**
+ * 启动前安全、幂等地修复 Chromium Profile 与 Local State 中的异常退出标记，
+ * 避免容器重启或桌面空闲休眠后弹出「未正确关闭 / 要恢复页面吗？」提示气泡。
+ * 任何目录缺失、JSON 损坏或读写异常均安全跳过，绝不抛错阻断桌面启动。
+ *
+ * @param {string} userDataDir
+ * @returns {{ updated: string[], skipped: string[], errors: string[] }}
+ */
+function sanitizeChromiumCrashState(userDataDir) {
+  const result = { updated: [], skipped: [], errors: [] };
+  if (!userDataDir || typeof userDataDir !== 'string') return result;
+
+  let dirEntries;
+  try {
+    dirEntries = fs.readdirSync(userDataDir, { withFileTypes: true });
+  } catch {
+    return result;
+  }
+
+  // 1. 修复 Default/Preferences 与 Profile */Preferences
+  const profileNames = dirEntries
+    .filter((entry) => (entry.isDirectory() || entry.isSymbolicLink())
+      && (entry.name === 'Default' || entry.name.startsWith('Profile ')))
+    .map((entry) => entry.name)
+    .sort();
+
+  for (const profileName of profileNames) {
+    const relPath = path.join(profileName, 'Preferences');
+    const prefPath = path.join(userDataDir, relPath);
+    const parsed = readJsonFileSafe(prefPath);
+    if (parsed.missing) continue;
+    if (parsed.error) {
+      result.errors.push(parsed.error);
+      result.skipped.push(relPath);
+      continue;
+    }
+
+    const { data, mode } = parsed;
+    let changed = false;
+
+    if (data.exited_cleanly !== true) {
+      data.exited_cleanly = true;
+      changed = true;
+    }
+    if (!isPlainObject(data.profile)) {
+      data.profile = {};
+      changed = true;
+    }
+    if (data.profile.exit_type !== 'Normal') {
+      data.profile.exit_type = 'Normal';
+      changed = true;
+    }
+    if (data.profile.exited_cleanly !== true) {
+      data.profile.exited_cleanly = true;
+      changed = true;
+    }
+
+    if (!changed) {
+      result.skipped.push(relPath);
+      continue;
+    }
+
+    try {
+      writeFileAtomicSync(prefPath, JSON.stringify(data), { mode });
+      result.updated.push(relPath);
+    } catch (err) {
+      result.errors.push(`write failed (${prefPath}): ${err.message}`);
+      result.skipped.push(relPath);
+    }
+  }
+
+  // 2. 修复 Local State 中的 user_experience_metrics.stability.exited_cleanly
+  const localStateRel = 'Local State';
+  const localStatePath = path.join(userDataDir, localStateRel);
+  const parsedLocal = readJsonFileSafe(localStatePath);
+  if (!parsedLocal.missing) {
+    if (parsedLocal.error) {
+      result.errors.push(parsedLocal.error);
+      result.skipped.push(localStateRel);
+    } else {
+      const { data, mode } = parsedLocal;
+      const uem = data.user_experience_metrics;
+      const stability = isPlainObject(uem) ? uem.stability : null;
+      if (isPlainObject(stability) && stability.exited_cleanly === false) {
+        stability.exited_cleanly = true;
+        try {
+          writeFileAtomicSync(localStatePath, JSON.stringify(data), { mode });
+          result.updated.push(localStateRel);
+        } catch (err) {
+          result.errors.push(`write failed (${localStatePath}): ${err.message}`);
+          result.skipped.push(localStateRel);
+        }
+      } else {
+        result.skipped.push(localStateRel);
+      }
+    }
+  }
+
+  return result;
+}
 
 class DesktopManager {
   constructor() {
@@ -184,11 +462,21 @@ class DesktopManager {
 
     await this._prepareEnvironment();
 
-    try {
-      fs.rmSync(path.join(this.config.userDataDir, 'SingletonCookie'), { force: true });
-      fs.rmSync(path.join(this.config.userDataDir, 'SingletonLock'), { force: true });
-      fs.rmSync(path.join(this.config.userDataDir, 'SingletonSocket'), { force: true });
-    } catch {}
+    const lockResult = cleanupStaleChromiumLocks(this.config.userDataDir);
+    if (lockResult.skippedActive) {
+      console.warn(`[desktop-manager] 检测到活跃 Chromium 进程占用 ${this.config.userDataDir}，跳过锁清理与异常状态改写`);
+    } else {
+      if (lockResult.cleaned.length > 0) {
+        console.log(`[desktop-manager] 已清理残留 Chromium 锁文件: ${lockResult.cleaned.join(', ')}`);
+      }
+      const sanitizeResult = sanitizeChromiumCrashState(this.config.userDataDir);
+      if (sanitizeResult.updated.length > 0) {
+        console.log(`[desktop-manager] 已修复 Chromium 异常退出标记: ${sanitizeResult.updated.join(', ')}`);
+      }
+      if (sanitizeResult.errors.length > 0) {
+        console.warn(`[desktop-manager] 修复 Chromium 退出标记时跳过异常文件: ${sanitizeResult.errors.join('; ')}`);
+      }
+    }
 
     this._spawnTracked('xvfb', 'Xvfb', [
       this.config.display,
@@ -280,6 +568,9 @@ class DesktopManager {
     this.expiresAt = null;
 
     await this._waitDisplayGone(3000);
+    if (!cleanupStaleChromiumLocks(this.config.userDataDir).skippedActive) {
+      sanitizeChromiumCrashState(this.config.userDataDir);
+    }
     return { ok: true, status: this.getStatus() };
   }
 
@@ -529,4 +820,6 @@ class DesktopManager {
 
 const instance = new DesktopManager();
 instance.DesktopManager = DesktopManager;
+instance.sanitizeChromiumCrashState = sanitizeChromiumCrashState;
+instance.cleanupStaleChromiumLocks = cleanupStaleChromiumLocks;
 module.exports = instance;
