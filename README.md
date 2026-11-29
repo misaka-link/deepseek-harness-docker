@@ -2,7 +2,7 @@
 
 # DeepSeek Harness Docker
 
-官方 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的开箱即用容器化套件<br>
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的开箱即用容器化套件<br>
 统一安全网关 · DSH 同源 Web Admin 控制台 · 容器虚拟桌面 · 配置快照，一条命令启动。
 
 [![Suite](https://img.shields.io/badge/Suite-v1.0.1-111827?style=flat-square)](CHANGELOG.md)
