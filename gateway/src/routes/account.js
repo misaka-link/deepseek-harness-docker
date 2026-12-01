@@ -9,6 +9,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const http = require('node:http');
 const paths = require('../core/paths');
 const session = require('../auth/session');
 const { AppError, translateServerMessage } = require('../i18n/errors');
@@ -71,15 +72,33 @@ async function handleAccountManualCallback(req, res, ctx) {
 
   const dshPort = (ctx.runtimeConfig && ctx.runtimeConfig.dshPort) || 3079;
   try {
-    const resp = await fetch('http://127.0.0.1:' + dshPort + '/oauth/callback' + v.query, {
-      redirect: 'manual',
-      signal: AbortSignal.timeout(10000)
+    // DSH 的回调路由只接受 Host 与本次登录 origin 一致的请求（例如
+    // http://localhost:443 或 http://localhost:42689）。fetch 会丢弃自定义
+    // Host，导致中继永远以 127.0.0.1:<dshPort> 转发而被判 404，这里改用
+    // http.request 并带上粘贴链接里的 host。
+    const callbackHost = new URL(link).host;
+    const resp = await new Promise((resolve, reject) => {
+      const forward = http.request(
+        {
+          host: '127.0.0.1',
+          port: dshPort,
+          path: '/oauth/callback' + v.query,
+          method: 'GET',
+          headers: { host: callbackHost, connection: 'close' }
+        },
+        (upstream) => {
+          upstream.resume();
+          resolve(upstream);
+        }
+      );
+      forward.on('error', reject);
+      forward.setTimeout(10000, () => forward.destroy(new Error('callback forward timeout')));
+      forward.end();
     });
-    await resp.arrayBuffer().catch(() => {});
-    const ok = resp.status >= 200 && resp.status < 400;
+    const ok = resp.statusCode >= 200 && resp.statusCode < 400;
     return sendJson(res, ok ? 200 : 502, {
       ok,
-      status: resp.status,
+      status: resp.statusCode,
       ...(ok ? {} : { errorCode: 'ACCOUNT_CALLBACK_REJECTED', params: {} }),
       message: translateServerMessage(locale, ok ? 'ACCOUNT_CALLBACK_SUCCESS' : 'ACCOUNT_CALLBACK_REJECTED')
     });
