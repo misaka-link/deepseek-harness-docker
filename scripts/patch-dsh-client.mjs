@@ -367,20 +367,43 @@ function patchServerConnection(baseDir) {
 // DeepSeek 账号登录回调 origin 归一（dsh-deepseek-account，非必需）
 function patchAccountLoginOrigin(searchDir) {
   const target = path.join(searchDir, 'dsh-deepseek-account/lib/index.js');
-  if (!fs.existsSync(target) || MODE_VERIFY) return;
+  if (!fs.existsSync(target)) return;
+  const anchor = '\t\tthrow new PlatformAuthError("protocol");\n\t}\n\tconst explicitPort = ';
   try {
     let content = fs.readFileSync(target, 'utf8');
-    if (content.includes('/* dsh-patch: account-loopback-callback */')) {
-      console.log('[patch-dsh-client] DeepSeek 账号回调 origin 归一补丁已存在: ' + target);
+    if (MODE_VERIFY) {
+      if (!syntaxOk(target)) {
+        console.error('[patch-dsh-client] ⚠️ [verify] 账号回调 origin 载体语法损坏: ' + target);
+        process.exitCode = 1;
+      } else if (content.includes('value = url.href;') && content.includes('/* dsh-patch: account-loopback-callback */')) {
+        console.error('[patch-dsh-client] ⚠️ [verify] 检测到旧版账号回调 origin 补丁（需升级）: ' + target);
+        process.exitCode = 1;
+      } else if (!content.includes('/* dsh-patch: account-loopback-callback */') && content.includes(anchor)) {
+        console.error('[patch-dsh-client] ⚠️ [verify] DeepSeek 账号回调 origin 补丁未生效: ' + target);
+        process.exitCode = 1;
+      }
       return;
     }
-    const anchor = '\t\tthrow new PlatformAuthError("protocol");\n\t}\n\tconst explicitPort = ';
+    if (content.includes('/* dsh-patch: account-loopback-callback */')) {
+      if (!content.includes('value = url.href;') && syntaxOk(target)) {
+        console.log('[patch-dsh-client] DeepSeek 账号回调 origin 归一补丁已存在: ' + target);
+        return;
+      }
+      const bak = target + '.dsh-orig';
+      const bakContent = fs.existsSync(bak) && syntaxOk(bak) ? fs.readFileSync(bak, 'utf8') : null;
+      if (bakContent && !bakContent.includes('/* dsh-patch: account-loopback-callback */')) {
+        content = bakContent;
+        console.log('[patch-dsh-client] 检测到旧版或损坏的账号回调补丁，从备份还原后升级: ' + target);
+      } else {
+        content = content.replace(/\t\/\* dsh-patch: account-loopback-callback \*\/[^\n]*\n/, '');
+      }
+    }
     if (!content.includes(anchor)) {
       console.warn('[patch-dsh-client] ⚠️ DeepSeek 账号回调 origin 归一补丁未命中（非必需）: ' + target);
       return;
     }
     const injected = '\t\tthrow new PlatformAuthError("protocol");\n\t}\n'
-      + '\t/* dsh-patch: account-loopback-callback */ if ((url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password && !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) { const __dshPort = url.port || (url.protocol === "https:" ? "443" : "80"); url = new URL("http://localhost:" + __dshPort + "/"); value = url.href; }\n'
+      + '\t/* dsh-patch: account-loopback-callback */ if (typeof value === "string" && /^\\S+$/.test(value) && !/:\\/?$/.test(value) && !/[?#]/.test(value) && (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password && url.pathname === "/" && !url.search && !url.hash) { const __dshLoop = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname); const __dshExp = /:([0-9]+)\\/?$/.exec(value)?.[1]; if (!__dshLoop || url.protocol === "https:" || __dshExp === void 0) { const __dshHost = __dshLoop ? url.hostname : "localhost"; const __dshPort = __dshExp ?? (url.port || (url.protocol === "https:" ? "443" : "80")); url = new URL("http://" + __dshHost + "/"); value = "http://" + __dshHost + ":" + __dshPort + "/"; } }\n'
       + '\tconst explicitPort = ';
     content = content.replace(anchor, injected);
     writeFileAtomic(target, content);

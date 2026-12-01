@@ -61,7 +61,7 @@ async function bootAccountCallback() {
           const r = await apiJson('/account/callback', {
             method: 'POST',
             json: { link },
-            timeoutMs: 25000
+            timeoutMs: 40000
           });
 
           submitting = false;

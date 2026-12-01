@@ -726,7 +726,8 @@ export const errors = {
   CONFIG_PERSIST_FAILED: 'Не удалось записать файл конфигурации',
   CONFIG_NOTHING_TO_APPLY: 'Нет применимых изменений',
   ACCOUNT_CALLBACK_INVALID: 'Некорректный URL обратного вызова: {reason}',
-  ACCOUNT_CALLBACK_FORWARD_FAILED: 'Ошибка пересылки в DSH (HTTP {status})'
+  ACCOUNT_CALLBACK_FORWARD_FAILED: 'Ошибка пересылки в DSH (HTTP {status})',
+  ACCOUNT_CALLBACK_REJECTED: 'DSH отклонил обратный вызов (срок действия state мог истечь)'
 };
 
 export default { common, shell, auth, dsh, plugins, desktop, snapshots, settings, version, errors };

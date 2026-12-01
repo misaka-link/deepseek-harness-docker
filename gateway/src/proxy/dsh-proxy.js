@@ -9,27 +9,82 @@
  */
 
 const httpProxy = require('http-proxy');
+const session = require('../auth/session');
 const { negotiateLocale } = require('../i18n/negotiate');
 const { translateServerMessage } = require('../i18n/errors');
 const { renderUpstreamTimeoutPage, renderUpstreamBadGatewayPage } = require('../http/pages');
 const { attachHtmlInjection } = require('./html-inject');
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
 function shouldDowngradeEncodingForHtml(pathname) {
   return pathname === '/' || pathname.endsWith('.html') || pathname.endsWith('.htm');
 }
 
-async function alignHeadersForDsh(req, runtimeConfig, dshManager) {
-  req.headers.host = '127.0.0.1:' + runtimeConfig.dshPort;
-  if (req.headers.origin) req.headers.origin = runtimeConfig.dshTarget;
-  if (req.headers['sec-fetch-site'] === 'cross-site') req.headers['sec-fetch-site'] = 'same-origin';
+function resolveOAuthCallbackHost(req, runtimeConfig) {
+  const fallbackPort = (runtimeConfig && Number(runtimeConfig.proxyPort)) || 3080;
+  const headers = (req && req.headers) || {};
+  const trustProxy = Boolean(runtimeConfig && runtimeConfig.trustProxy);
+  const xfh = trustProxy && typeof headers['x-forwarded-host'] === 'string'
+    ? headers['x-forwarded-host'].split(',')[0].trim()
+    : '';
+  const rawHost = xfh || String(headers.host || '').trim();
+  if (!rawHost || rawHost.includes('@')) return 'localhost:' + fallbackPort;
 
+  if (/^[^\s/:?#]+:0+$|^\[[^\]]+\]:0+$/.test(rawHost)) {
+    return 'localhost:' + fallbackPort;
+  }
+
+  const isSecure = session.isSecureRequest(req);
+  const scheme = isSecure ? 'https://' : 'http://';
+  let parsed;
+  try {
+    parsed = new URL(scheme + rawHost);
+  } catch {
+    return 'localhost:' + fallbackPort;
+  }
+
+  if (parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) {
+    return 'localhost:' + fallbackPort;
+  }
+
+  let port = parsed.port;
+  if (!port && trustProxy && typeof headers['x-forwarded-port'] === 'string') {
+    const xfp = headers['x-forwarded-port'].split(',')[0].trim();
+    if (/^[1-9][0-9]*$/.test(xfp)) port = xfp;
+  }
+  if (!port) {
+    port = isSecure ? '443' : '80';
+  }
+  const portNum = Number(port);
+  if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+    return 'localhost:' + fallbackPort;
+  }
+
+  const hostname = LOOPBACK_HOSTS.has(parsed.hostname) ? parsed.hostname : 'localhost';
+  return hostname + ':' + portNum;
+}
+
+async function alignHeadersForDsh(req, runtimeConfig, dshManager, opts = null) {
+  delete req.headers.expect;
   const pathname = (req.url || '/').split('?')[0];
+  const isOAuthCallback = pathname === '/oauth/callback';
+  const isPublicPassthrough = Boolean(opts && opts.publicPassthrough) || isOAuthCallback;
+
+  if (isOAuthCallback) {
+    req.headers.host = resolveOAuthCallbackHost(req, runtimeConfig);
+  } else {
+    req.headers.host = '127.0.0.1:' + runtimeConfig.dshPort;
+    if (req.headers.origin) req.headers.origin = runtimeConfig.dshTarget;
+    if (req.headers['sec-fetch-site'] === 'cross-site') req.headers['sec-fetch-site'] = 'same-origin';
+  }
+
   // Only downgrade compression for HTML entry documents; JS/CSS/plugins stream natively compressed
   if (shouldDowngradeEncodingForHtml(pathname)) {
     req.headers['accept-encoding'] = 'identity';
   }
 
-  if (dshManager && typeof dshManager.ensureValidUpstreamCookie === 'function') {
+  if (!isPublicPassthrough && dshManager && typeof dshManager.ensureValidUpstreamCookie === 'function') {
     const upstreamCookie = await dshManager.ensureValidUpstreamCookie();
     if (upstreamCookie) {
       const existing = req.headers.cookie || '';
@@ -73,6 +128,10 @@ function createDshProxy({ runtimeConfig, dshManager }) {
   proxy.on('proxyReq', (proxyReq, req) => {
     try {
       req.__dshProxyReq = proxyReq;
+      const reqPath = String((req && req.url) || '/').split('?')[0];
+      if (reqPath === '/oauth/callback' && req) {
+        proxyReq.setHeader('host', resolveOAuthCallbackHost(req, runtimeConfig));
+      }
     } catch {}
   });
 
@@ -118,8 +177,9 @@ function createDshProxy({ runtimeConfig, dshManager }) {
       }
     }
 
+    const reqPath = String((req && req.url) || '/').split('?')[0];
     const ct = String(proxyRes.headers['content-type'] || '').toLowerCase();
-    if (ct.includes('text/html')) {
+    if (ct.includes('text/html') && reqPath !== '/oauth/callback') {
       attachHtmlInjection(proxyRes, res);
     }
     // Non-HTML (JS, CSS, plugins, binary, streams): zero interception, native compressed streaming
@@ -170,7 +230,12 @@ function createDshProxy({ runtimeConfig, dshManager }) {
   });
 
   function web(req, res) {
-    const timeoutMs = runtimeConfig.proxyTimeoutMs;
+    const pathname = String((req && req.url) || '/').split('?')[0];
+    const baseTimeoutMs = runtimeConfig.proxyTimeoutMs;
+    const timeoutMs =
+      baseTimeoutMs && pathname === '/oauth/callback'
+        ? Math.max(baseTimeoutMs, 35000)
+        : baseTimeoutMs;
     if (!timeoutMs) return proxy.web(req, res);
 
     let fired = false;
@@ -202,12 +267,13 @@ function createDshProxy({ runtimeConfig, dshManager }) {
     proxy,
     web,
     ws: (req, socket, head) => proxy.ws(req, socket, head),
-    alignHeaders: (req) => alignHeadersForDsh(req, runtimeConfig, dshManager)
+    alignHeaders: (req, opts) => alignHeadersForDsh(req, runtimeConfig, dshManager, opts)
   };
 }
 
 module.exports = {
   shouldDowngradeEncodingForHtml,
+  resolveOAuthCallbackHost,
   alignHeadersForDsh,
   createDshProxy
 };

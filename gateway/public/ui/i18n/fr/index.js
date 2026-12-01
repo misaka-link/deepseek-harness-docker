@@ -726,7 +726,8 @@ export const errors = {
   CONFIG_PERSIST_FAILED: 'Échec d’écriture de la configuration',
   CONFIG_NOTHING_TO_APPLY: 'Aucun changement applicable',
   ACCOUNT_CALLBACK_INVALID: 'URL de callback invalide : {reason}',
-  ACCOUNT_CALLBACK_FORWARD_FAILED: 'Échec de transmission à DSH (HTTP {status})'
+  ACCOUNT_CALLBACK_FORWARD_FAILED: 'Échec de transmission à DSH (HTTP {status})',
+  ACCOUNT_CALLBACK_REJECTED: 'DSH a rejeté le rappel (le jeton state a peut-être expiré)'
 };
 
 export default { common, shell, auth, dsh, plugins, desktop, snapshots, settings, version, errors };

@@ -26,8 +26,14 @@ function createWsUpgradeHandler({
 }) {
   return async function handleUpgrade(req, socket, head) {
     const rawUrl = req.url || '/';
-    const safePath = '/' + rawUrl.replace(/^\/+/, '');
-    const parsedUrl = new URL(safePath, 'http://127.0.0.1');
+    const safePath = '/' + rawUrl.replace(/^[\/\\]+/, '');
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(safePath, 'http://127.0.0.1');
+    } catch {
+      socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
+      return;
+    }
     const pathname = parsedUrl.pathname;
     req.url = pathname + parsedUrl.search;
 

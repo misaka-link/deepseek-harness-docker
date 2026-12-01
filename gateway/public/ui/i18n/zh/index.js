@@ -726,7 +726,8 @@ export const errors = {
   CONFIG_PERSIST_FAILED: '持久化配置文件写入失败，请检查挂载卷权限',
   CONFIG_NOTHING_TO_APPLY: '未提供可应用的配置变动',
   ACCOUNT_CALLBACK_INVALID: '回调链接无效：{reason}',
-  ACCOUNT_CALLBACK_FORWARD_FAILED: '转发回调至 DSH 失败 (HTTP {status})'
+  ACCOUNT_CALLBACK_FORWARD_FAILED: '转发回调至 DSH 失败 (HTTP {status})',
+  ACCOUNT_CALLBACK_REJECTED: 'DSH 拒绝该回调（state 可能已过期，或该链接不是本次登录生成的）'
 };
 
 export default { common, shell, auth, dsh, plugins, desktop, snapshots, settings, version, errors };

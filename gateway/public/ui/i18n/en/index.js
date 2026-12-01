@@ -726,7 +726,8 @@ export const errors = {
   CONFIG_PERSIST_FAILED: 'Failed to persist configuration. Check volume permissions.',
   CONFIG_NOTHING_TO_APPLY: 'No applicable configuration changes provided',
   ACCOUNT_CALLBACK_INVALID: 'Invalid callback URL: {reason}',
-  ACCOUNT_CALLBACK_FORWARD_FAILED: 'Failed to forward callback to DSH (HTTP {status})'
+  ACCOUNT_CALLBACK_FORWARD_FAILED: 'Failed to forward callback to DSH (HTTP {status})',
+  ACCOUNT_CALLBACK_REJECTED: 'DSH rejected the callback (state may have expired or does not match this session)'
 };
 
 export default { common, shell, auth, dsh, plugins, desktop, snapshots, settings, version, errors };

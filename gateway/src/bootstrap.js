@@ -161,8 +161,13 @@ function createApp(deps = {}) {
 
   async function handleHttpRequest(req, res) {
     const rawUrl = req.url || '/';
-    const safePath = '/' + rawUrl.replace(/^\/+/, '');
-    const parsedUrl = new URL(safePath, 'http://127.0.0.1');
+    const safePath = '/' + rawUrl.replace(/^[\/\\]+/, '');
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(safePath, 'http://127.0.0.1');
+    } catch {
+      return sendError(res, req, new AppError('REQ_FIELD_INVALID', { field: 'url' }, 400));
+    }
     const pathname = parsedUrl.pathname;
     req.url = pathname + parsedUrl.search;
 
@@ -232,8 +237,8 @@ function createApp(deps = {}) {
     }
 
     // 7. Public proxy passthrough paths (e.g. /oauth/callback)
-    if (PUBLIC_PROXY_PATHS.has(pathname)) {
-      await dshProxy.alignHeaders(req);
+    if (PUBLIC_PROXY_PATHS.has(pathname) && (req.method === 'GET' || req.method === 'HEAD')) {
+      await dshProxy.alignHeaders(req, { publicPassthrough: true });
       return dshProxy.web(req, res);
     }
 

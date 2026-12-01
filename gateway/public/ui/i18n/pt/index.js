@@ -726,7 +726,8 @@ export const errors = {
   CONFIG_PERSIST_FAILED: 'Falha ao salvar configuração em disco',
   CONFIG_NOTHING_TO_APPLY: 'Nenhuma alteração aplicável fornecida',
   ACCOUNT_CALLBACK_INVALID: 'URL de callback inválida: {reason}',
-  ACCOUNT_CALLBACK_FORWARD_FAILED: 'Falha ao encaminhar callback ao DSH (HTTP {status})'
+  ACCOUNT_CALLBACK_FORWARD_FAILED: 'Falha ao encaminhar callback ao DSH (HTTP {status})',
+  ACCOUNT_CALLBACK_REJECTED: 'O DSH rejeitou o retorno (o state pode ter expirado)'
 };
 
 export default { common, shell, auth, dsh, plugins, desktop, snapshots, settings, version, errors };

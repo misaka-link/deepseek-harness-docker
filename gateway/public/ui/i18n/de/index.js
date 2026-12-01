@@ -726,7 +726,8 @@ export const errors = {
   CONFIG_PERSIST_FAILED: 'Konfiguration konnte nicht gespeichert werden',
   CONFIG_NOTHING_TO_APPLY: 'Keine anwendbaren Änderungen vorhanden',
   ACCOUNT_CALLBACK_INVALID: 'Ungültige Callback-URL: {reason}',
-  ACCOUNT_CALLBACK_FORWARD_FAILED: 'Weiterleitung an DSH fehlgeschlagen (HTTP {status})'
+  ACCOUNT_CALLBACK_FORWARD_FAILED: 'Weiterleitung an DSH fehlgeschlagen (HTTP {status})',
+  ACCOUNT_CALLBACK_REJECTED: 'DSH hat den Callback abgelehnt (State abgelaufen oder ungültig)'
 };
 
 export default { common, shell, auth, dsh, plugins, desktop, snapshots, settings, version, errors };

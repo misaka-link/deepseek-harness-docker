@@ -726,7 +726,8 @@ export const errors = {
   CONFIG_PERSIST_FAILED: '設定ファイルの書き込みに失敗しました',
   CONFIG_NOTHING_TO_APPLY: '適用可能な設定変更がありません',
   ACCOUNT_CALLBACK_INVALID: 'コールバック URL が不正です: {reason}',
-  ACCOUNT_CALLBACK_FORWARD_FAILED: 'DSH へのコールバック転送に失敗しました (HTTP {status})'
+  ACCOUNT_CALLBACK_FORWARD_FAILED: 'DSH へのコールバック転送に失敗しました (HTTP {status})',
+  ACCOUNT_CALLBACK_REJECTED: 'DSH がコールバックを拒否しました（state の有効期限切れ、または今回のログインと不一致です）'
 };
 
 export default { common, shell, auth, dsh, plugins, desktop, snapshots, settings, version, errors };

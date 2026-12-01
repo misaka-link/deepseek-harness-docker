@@ -365,17 +365,31 @@ window.__ModuleLoader__.load({
         });
         (async () => {
           try {
-            for await (const state of stream) {
+            for await (const rawItem of stream) {
+              const unwrapped = rawItem && typeof rawItem === 'object' && rawItem.ok === true && rawItem.value
+                ? rawItem.value
+                : rawItem;
+              const state = unwrapped && typeof unwrapped === 'object' && unwrapped.state
+                ? unwrapped.state
+                : unwrapped;
+              if (!state || typeof state !== 'object') continue;
               accountState = state;
-              const a = state && state.attempt;
-              if (state && state.status === 'credential-stored') {
+              const a = state.attempt;
+              if (state.status === 'credential-stored') {
                 signedIn = true; checked = true;
                 clearOnboardingDismissed();
                 if (!profile) { fetchProfile().then((p) => { if (p) profile = p; notify(); }); }
                 setUi({ busy: false, link: '', input: '', msg: '', msgKind: '', copied: false });
               } else if (isActiveAttempt(state)) {
                 signedIn = false; checked = true;
-                setUi({ open: true, link: a && a.authorizeUrl ? String(a.authorizeUrl) : ui.link, busy: false });
+                if (a && a.phase === 'waiting-browser' && a.authorizeUrl) {
+                  setUi({ link: String(a.authorizeUrl), ...(ui.open ? { busy: false } : {}) });
+                } else {
+                  notify();
+                }
+              } else if (state.status === 'signed-out') {
+                signedIn = false; profile = null; checked = true;
+                notify();
               }
             }
           } catch (e) {}
@@ -403,7 +417,10 @@ window.__ModuleLoader__.load({
       const r = await fetch('/account/callback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ link })
+        body: JSON.stringify({ link }),
+        ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+          ? { signal: AbortSignal.timeout(40000) }
+          : {})
       });
       let j = {};
       try { j = await r.json(); } catch (e) {}

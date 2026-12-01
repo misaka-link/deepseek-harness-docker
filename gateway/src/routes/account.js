@@ -19,9 +19,14 @@ const { sendJson, sendError, sendRedirect } = require('../http/respond');
 const { renderTemplate } = require('../http/pages');
 
 const ACCOUNT_CALLBACK_PATH = '/account/callback';
+const DEFAULT_CALLBACK_TIMEOUT_MS = 35000;
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 function normalizeAccountCallbackLink(link) {
-  const raw = String(link || '').trim();
+  if (link !== undefined && link !== null && typeof link !== 'string') {
+    return { ok: false, reason: 'invalid_url' };
+  }
+  const raw = typeof link === 'string' ? link.trim() : '';
   if (!raw) return { ok: false, reason: 'empty_url' };
   let url;
   try {
@@ -35,13 +40,79 @@ function normalizeAccountCallbackLink(link) {
   if (url.username || url.password) {
     return { ok: false, reason: 'credentials_not_allowed' };
   }
+  if (/^https?:\/\/(?:\[[^\]]+\]|[^/:?#]+):0+(?:\/|\?|#|$)/i.test(raw)) {
+    return { ok: false, reason: 'invalid_port' };
+  }
+  const hasExplicitPort = /^https?:\/\/(?:\[[^\]]+\]|[^/:?#]+):[0-9]+(?:\/|\?|#|$)/i.test(raw);
+  const port = url.port || (url.protocol === 'https:' ? '443' : '80');
+  const portNum = Number(port);
+  if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+    return { ok: false, reason: 'invalid_port' };
+  }
   if (url.pathname !== '/oauth/callback') {
     return { ok: false, reason: 'invalid_path' };
   }
-  if (!url.searchParams.get('code') || !url.searchParams.get('state')) {
+  const codes = url.searchParams.getAll('code');
+  const states = url.searchParams.getAll('state');
+  if (codes.length !== 1 || !codes[0] || states.length !== 1 || !states[0]) {
     return { ok: false, reason: 'missing_code_or_state' };
   }
-  return { ok: true, query: url.search };
+  const hostname = LOOPBACK_HOSTS.has(url.hostname) ? url.hostname : 'localhost';
+  const result = {
+    ok: true,
+    query: url.search,
+    host: `${hostname}:${portNum}`
+  };
+  // RFC 6797 §8.3: 浏览器对 localhost 启用 HSTS 时会将 http://localhost:80/... 升级为
+  // 无显式端口的 https://localhost/...（与 https://localhost:443 归一结果外观相同）。
+  if (url.protocol === 'https:' && !hasExplicitPort && portNum === 443) {
+    result.altHost = `${hostname}:80`;
+  }
+  return result;
+}
+
+function forwardCallbackOnce(dshPort, query, targetHost, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (fn, val) => {
+      if (settled) return;
+      settled = true;
+      fn(val);
+    };
+    const forward = http.request(
+      {
+        host: '127.0.0.1',
+        port: dshPort,
+        path: '/oauth/callback' + query,
+        method: 'GET',
+        agent: false,
+        headers: { host: targetHost, connection: 'close' }
+      },
+      (upstream) => {
+        forward.setTimeout(5000, () => forward.destroy());
+        upstream.on('error', () => {});
+        upstream.resume();
+        done(resolve, upstream);
+      }
+    );
+    forward.on('error', (err) => done(reject, err));
+    forward.setTimeout(timeoutMs, () => {
+      const err = new Error('callback forward timeout');
+      forward.destroy(err);
+      done(reject, err);
+    });
+    forward.end();
+  });
+}
+
+function isUnhandledHostMismatchResponse(resp) {
+  if (!resp) return false;
+  if (resp.statusCode === 404) return true;
+  if (resp.statusCode === 200) {
+    const csp = String((resp.headers && resp.headers['content-security-policy']) || '');
+    return !csp.includes("default-src 'none'");
+  }
+  return false;
 }
 
 async function handleAccountManualCallback(req, res, ctx) {
@@ -55,9 +126,15 @@ async function handleAccountManualCallback(req, res, ctx) {
 
   let link = '';
   try {
-    if (String(req.headers['content-type'] || '').includes('application/json')) {
+    if (String(req.headers['content-type'] || '').toLowerCase().includes('application/json')) {
       const parsed = JSON.parse(body || '{}');
-      link = (parsed && parsed.link) || '';
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return sendError(res, req, new AppError('REQ_INVALID_JSON', {}, 400));
+      }
+      if (parsed.link !== undefined && parsed.link !== null && typeof parsed.link !== 'string') {
+        return sendError(res, req, new AppError('ACCOUNT_CALLBACK_INVALID', { reason: 'invalid_url' }, 400));
+      }
+      link = parsed.link || '';
     } else {
       link = new URLSearchParams(body).get('link') || '';
     }
@@ -71,36 +148,33 @@ async function handleAccountManualCallback(req, res, ctx) {
   }
 
   const dshPort = (ctx.runtimeConfig && ctx.runtimeConfig.dshPort) || 3079;
+  const timeoutMs =
+    ctx.runtimeConfig && Number(ctx.runtimeConfig.accountCallbackTimeoutMs) > 0
+      ? Number(ctx.runtimeConfig.accountCallbackTimeoutMs)
+      : DEFAULT_CALLBACK_TIMEOUT_MS;
   try {
-    // DSH 的回调路由只接受 Host 与本次登录 origin 一致的请求（例如
-    // http://localhost:443 或 http://localhost:42689）。fetch 会丢弃自定义
-    // Host，导致中继永远以 127.0.0.1:<dshPort> 转发而被判 404，这里改用
-    // http.request 并带上粘贴链接里的 host。
-    const callbackHost = new URL(link).host;
-    const resp = await new Promise((resolve, reject) => {
-      const forward = http.request(
-        {
-          host: '127.0.0.1',
-          port: dshPort,
-          path: '/oauth/callback' + v.query,
-          method: 'GET',
-          headers: { host: callbackHost, connection: 'close' }
-        },
-        (upstream) => {
-          upstream.resume();
-          resolve(upstream);
-        }
-      );
-      forward.on('error', reject);
-      forward.setTimeout(10000, () => forward.destroy(new Error('callback forward timeout')));
-      forward.end();
-    });
-    const ok = resp.statusCode >= 200 && resp.statusCode < 400;
+    // DSH 0.2.3+ 回调路由要求请求 Host 与发起登录时的 loopback origin 一致，
+    // 且仅在授权兑换成功时返回 302（失败页返回带严格 CSP 的 200 HTML，取消返回 204）。
+    // 对无显式端口的 https://localhost/... 链接，按当前请求是否 HTTPS 决定优先尝试 :443 或 :80，
+    // 若上游因 Host 未命中直接放空（404 或普通 200 SPA HTML，未消费 code/state），则自动回退另一端口。
+    const candidateHosts = v.altHost
+      ? (session.isSecureRequest(req) ? [v.host, v.altHost] : [v.altHost, v.host])
+      : [v.host];
+
+    let resp = await forwardCallbackOnce(dshPort, v.query, candidateHosts[0], timeoutMs);
+    if (candidateHosts.length > 1 && isUnhandledHostMismatchResponse(resp)) {
+      resp = await forwardCallbackOnce(dshPort, v.query, candidateHosts[1], timeoutMs);
+    }
+
+    const ok = resp.statusCode >= 300 && resp.statusCode < 400;
+    const message = ok
+      ? translateServerMessage(locale, 'ACCOUNT_CALLBACK_SUCCESS')
+      : translateServerMessage(locale, 'ACCOUNT_CALLBACK_REJECTED');
     return sendJson(res, ok ? 200 : 502, {
       ok,
       status: resp.statusCode,
-      ...(ok ? {} : { errorCode: 'ACCOUNT_CALLBACK_REJECTED', params: {} }),
-      message: translateServerMessage(locale, ok ? 'ACCOUNT_CALLBACK_SUCCESS' : 'ACCOUNT_CALLBACK_REJECTED')
+      ...(ok ? {} : { errorCode: 'ACCOUNT_CALLBACK_REJECTED', params: {}, error: message }),
+      message
     });
   } catch {
     return sendError(res, req, new AppError('ACCOUNT_CALLBACK_FORWARD_FAILED', { status: 502 }, 502));
