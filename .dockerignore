@@ -54,6 +54,7 @@ scripts/sync-*
 
 # 文档、私有规范与截图
 doc/
+i18n/
 *.md
 !README.md
 

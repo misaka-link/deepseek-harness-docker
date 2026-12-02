@@ -11,7 +11,7 @@
  *   - .github/workflows/docker-build.yml
  *   - gateway/index.js + gateway/src/** (single reader & no hardcoded version fallbacks)
  *   - gateway/public/ui/js/** + gateway/public/templates/**
- *   - README.md version declaration & image tags
+ *   - README.md + i18n/README.*.md (8-language version declaration, image tags & relative links)
  *
  * Usage: node tests/gates/suite-version-sync.mjs
  */
@@ -402,6 +402,135 @@ ok(
   'history 的键均为合法 semver',
   Object.keys(history).filter((k) => !SEMVER.test(k)).join(', ')
 );
+
+console.log('\n=== H. 8 语言 README 版本同步、互链与相对路径完整性 ===');
+const I18N_READMES = [
+  { lang: 'zh', label: '简体中文', rel: 'README.md' },
+  { lang: 'en', label: 'English', rel: 'i18n/README.en.md' },
+  { lang: 'ja', label: '日本語', rel: 'i18n/README.ja.md' },
+  { lang: 'es', label: 'Español', rel: 'i18n/README.es.md' },
+  { lang: 'fr', label: 'Français', rel: 'i18n/README.fr.md' },
+  { lang: 'de', label: 'Deutsch', rel: 'i18n/README.de.md' },
+  { lang: 'ru', label: 'Русский', rel: 'i18n/README.ru.md' },
+  { lang: 'pt', label: 'Português', rel: 'i18n/README.pt.md' }
+];
+const supplyDsh = String(versionJson?.supply?.dshVersion ?? '').trim();
+
+const missingReadmes = I18N_READMES.filter((item) => !fs.existsSync(path.join(root, item.rel))).map((item) => item.rel);
+ok(missingReadmes.length === 0, '8 语言 README 文件全部存在', missingReadmes.join(', '));
+
+const hygieneIssues = [];
+const navIssues = [];
+const i18nVersionIssues = [];
+const brokenLinks = [];
+
+const collectAnchors = (md) => {
+  const anchors = new Set();
+  const noFence = md.replace(/```[\s\S]*?```/g, '');
+  for (const m of noFence.matchAll(/<a\s+id="([^"]+)"/g)) {
+    anchors.add(m[1]);
+  }
+  for (const m of noFence.matchAll(/^#{1,6}\s+(.+)$/gm)) {
+    const slug = m[1]
+      .trim()
+      .toLowerCase()
+      .replace(/`([^`]*)`/g, '$1')
+      .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+      .trim()
+      .replace(/\s+/g, '-');
+    if (slug) anchors.add(slug);
+  }
+  return anchors;
+};
+
+for (const item of I18N_READMES) {
+  const absPath = path.join(root, item.rel);
+  if (!fs.existsSync(absPath)) continue;
+  const raw = fs.readFileSync(absPath, 'utf8');
+
+  if (raw.includes('\uFEFF') || raw.includes('\u200B')) {
+    hygieneIssues.push(`${item.rel}: 含 UTF-8 BOM 或零宽空格`);
+  }
+
+  // Top language switcher checks
+  const headSlice = raw.split('\n').slice(0, 12).join('\n');
+  if (!headSlice.includes(`**${item.label}**`)) {
+    navIssues.push(`${item.rel}: 顶部未高亮当前语言 **${item.label}**`);
+  }
+  for (const peer of I18N_READMES) {
+    if (peer.lang === item.lang) continue;
+    const expectedHref = path.posix.relative(path.posix.dirname(item.rel), peer.rel);
+    if (!headSlice.includes(`[${peer.label}](${expectedHref})`)) {
+      navIssues.push(`${item.rel}: 缺少指向 ${peer.lang} 的链接 [${peer.label}](${expectedHref})`);
+    }
+  }
+
+  // Version, DSH baseline, image tags & 3-release changelog cap
+  if (!raw.includes(`Suite-v${buildVer}-`)) {
+    i18nVersionIssues.push(`${item.rel}: 缺少 Suite-v${buildVer} 徽章`);
+  }
+  if (supplyDsh && (!raw.includes(`:${supplyDsh}`) || !raw.includes(`:dsh-${supplyDsh}`))) {
+    i18nVersionIssues.push(`${item.rel}: 未同步内置 DSH 版本标签 ${supplyDsh}`);
+  }
+  const stripped = raw.replace(
+    /<!--\s*legacy-archive-tags-start\s*-->[\s\S]*?<!--\s*legacy-archive-tags-end\s*-->/g,
+    ''
+  );
+  const tokens = [
+    ...new Set(
+      (stripped.match(/:(v?\d+\.\d+\.\d+(?:-(?:mini|market|full))?)(?=[\s`'")|,]|$)/g) || [])
+        .map((t) => t.slice(1).replace(/^v/, ''))
+    )
+  ];
+  const bare = tokens.filter((t) => /^\d+\.\d+\.\d+$/.test(t));
+  const variants = tokens.filter((t) => /^\d+\.\d+\.\d+-(mini|market|full)$/.test(t));
+  const badBare = bare.filter((t) => t !== buildVer);
+  const badVar = variants.filter(
+    (t) => t !== `${buildVer}-mini` && t !== `${buildVer}-market` && t !== `${buildVer}-full`
+  );
+  const covered = [buildVer, `${buildVer}-mini`, `${buildVer}-market`, `${buildVer}-full`].filter((t) =>
+    tokens.includes(t)
+  );
+  if (badBare.length > 0 || badVar.length > 0 || covered.length !== 4) {
+    i18nVersionIssues.push(
+      `${item.rel}: 标签未对齐 ${buildVer} (stale=[${[...badBare, ...badVar].join(',')}], covered=${covered.length}/4)`
+    );
+  }
+  const releaseHeadings = [...raw.matchAll(/^### v(\d+\.\d+\.\d+)\s*$/gm)].map((m) => m[1]);
+  if (releaseHeadings[0] !== buildVer || releaseHeadings.length > 3) {
+    i18nVersionIssues.push(
+      `${item.rel}: 更新日志小节需以 v${buildVer} 开头且不超过 3 个版本 (实际: [${releaseHeadings.join(', ')}])`
+    );
+  }
+
+  // Relative file links, images, and in-page anchors
+  const anchors = collectAnchors(raw);
+  const noFence = raw.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]+`/g, '');
+  for (const m of noFence.matchAll(/!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+    const href = m[1].trim();
+    if (!href || /^(?:https?:|mailto:|data:)/i.test(href)) continue;
+    const hashIdx = href.indexOf('#');
+    const filePart = hashIdx >= 0 ? href.slice(0, hashIdx) : href;
+    const hashPart = hashIdx >= 0 ? decodeURIComponent(href.slice(hashIdx + 1)) : '';
+    if (filePart) {
+      const targetAbs = path.resolve(path.dirname(absPath), filePart);
+      if (!fs.existsSync(targetAbs)) {
+        brokenLinks.push(`${item.rel} -> ${href} (文件不存在)`);
+      }
+    } else if (hashPart && !anchors.has(hashPart) && !anchors.has(hashPart.toLowerCase())) {
+      brokenLinks.push(`${item.rel} -> #${hashPart} (页内锚点不存在)`);
+    }
+  }
+}
+
+ok(hygieneIssues.length === 0, '8 语言 README 均无 BOM 与零宽空格', hygieneIssues.join(' | '));
+ok(navIssues.length === 0, '8 语言 README 顶部导航栏双向互链完整', navIssues.slice(0, 4).join(' | '));
+ok(
+  i18nVersionIssues.length === 0,
+  `8 语言 README 套件版本 (${buildVer})、DSH 基线 (${supplyDsh})、四变体标签与近 3 版日志一致`,
+  i18nVersionIssues.slice(0, 4).join(' | ')
+);
+ok(brokenLinks.length === 0, '8 语言 README 所有本地相对链接、截图与页内锚点均有效', brokenLinks.slice(0, 6).join(' | '));
 
 console.log('\n────────────────────────────────────────');
 console.log(
