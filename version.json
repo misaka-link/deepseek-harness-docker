@@ -23,16 +23,18 @@
     "version": "1.0.3",
     "releaseDate": "2026-12-05",
     "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.3",
-    "changelog": "内置 DSH 核心升级至 0.2.3-alpha.4；修复 DeepSeek 账号 OAuth 登录与回调全链路 Host 不匹配问题（PR #25）；新增 8 语言 README 文档与多语言版本同步门禁",
+    "changelog": "内置 DSH 核心升级至 0.2.3-alpha.4；新增 /oauth/callback 免鉴权自动回调直通开关并默认关闭（默认采用手动回调），修复 DeepSeek 账号 OAuth 登录与回调全链路 Host 不匹配问题（PR #25）；新增 8 语言 README 文档与多语言版本同步门禁",
     "changelogList": [
       "内置 DSH 核心升级至 @deepseek-ai/dsh@0.2.3-alpha.4：同步供应链哈希与兼容矩阵（上界扩展至 <=0.2.3-alpha.4，最低兼容基线保持 0.2.3-alpha.2）",
-      "修复 DeepSeek 账号 OAuth 登录与回调全链路 Host 不匹配问题（PR #25）：手动回调中继透传归一后的回环 Host 并严格以 302 判定兑换成功，免鉴权反代直通保留回环 Host，修复 HTTP 80/HTTPS 本机访问登录 origin 丢端口与 0.2.3+ 账号状态流解包",
+      "新增 /oauth/callback 免鉴权回调直通开关（oauthCallbackPublic / OAUTH_CALLBACK_PUBLIC，默认关闭走手动粘贴回调），管理后台提供 8 语言开关并修复 trustProxy / publicHost 状态回显",
+      "修复 DeepSeek 账号 OAuth 登录与回调全链路 Host 不匹配问题（PR #25）：手动回调中继透传归一后的回环 Host 并严格以 302 判定兑换成功，修复 HTTP 80/HTTPS 本机访问登录 origin 丢端口及 0.2.3+ RemoteStreamItem 实时状态流解包与帧确认",
       "新增 8 语言 README 文档与多语言版本同步门禁：在 i18n/ 提供 en / es / fr / de / ru / pt / ja 完整文档，版本同步门禁覆盖全部 8 份文档的标签、互链与相对路径完整性"
     ],
     "changelogI18n": {
       "en": [
         "Upgrade built-in DSH core to @deepseek-ai/dsh@0.2.3-alpha.4 with updated integrity hash and compatibility range (<=0.2.3-alpha.4, minDsh 0.2.3-alpha.2)",
-        "Fix DeepSeek account OAuth sign-in and callback Host alignment end-to-end (PR #25): forward normalized loopback Host in manual relay and direct proxy, enforce strict 302 exchange checks, preserve explicit ports on HTTP :80 / HTTPS localhost, and unwrap 0.2.3+ account status streams",
+        "Add opt-in /oauth/callback public passthrough toggle (oauthCallbackPublic / OAUTH_CALLBACK_PUBLIC, off by default in favor of manual callback paste) in 8 languages and fix trustProxy / publicHost status echo",
+        "Fix DeepSeek account OAuth sign-in and callback Host alignment end-to-end (PR #25): forward normalized loopback Host with strict 302 checks, preserve explicit ports on HTTP :80 / HTTPS localhost, and unwrap/acknowledge 0.2.3+ RemoteStreamItem frames",
         "Add 8-language README documentation (zh / en / es / fr / de / ru / pt / ja) with automated version, tag, navigation, and relative-link consistency gates"
       ]
     },

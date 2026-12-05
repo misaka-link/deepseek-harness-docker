@@ -65,6 +65,12 @@ const routes = [
       if (body.trustProxy !== undefined) {
         patch.trustProxy = body.trustProxy === true || body.trustProxy === '1' || body.trustProxy === 'true';
       }
+      if (body.oauthCallbackPublic !== undefined) {
+        patch.oauthCallbackPublic =
+          body.oauthCallbackPublic === true ||
+          body.oauthCallbackPublic === '1' ||
+          body.oauthCallbackPublic === 'true';
+      }
       if (typeof body.publicHost === 'string') {
         patch.publicHost = body.publicHost.trim();
       }
@@ -95,6 +101,9 @@ const routes = [
 
       runtimeConfig.pruneStaleBundles = newPruneMode;
       runtimeConfig.pruneBundlesExtra = newPruneExtra;
+      if (patch.oauthCallbackPublic !== undefined) {
+        runtimeConfig.oauthCallbackPublic = patch.oauthCallbackPublic;
+      }
 
       const logSafeCfg = { ...saved.config, authToken: saved.config.authToken ? '******' : '' };
       console.log('[gateway] 管理后台提交新配置:', logSafeCfg);

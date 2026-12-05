@@ -152,6 +152,11 @@ export function renderSettingsPanel(container, ctx) {
 
   const clearAuthCb = checkbox({ checked: false });
   const trustProxyCb = switchInput({ checked: Boolean(status?.trustProxy), ariaLabel: t('settings', 'trustProxyLabel'), id: 'cfgTrustProxy' });
+  const oauthCallbackPublicCb = switchInput({
+    checked: Boolean(status?.oauthCallbackPublic),
+    ariaLabel: t('settings', 'oauthCallbackPublicLabel'),
+    id: 'cfgOauthCallbackPublic'
+  });
   const publicHostInput = textInput({ id: 'cfgPublicHost', value: status?.publicHost || '', placeholder: t('settings', 'publicHostPlaceholder'), title: t('settings', 'publicHostPlaceholder') });
 
   // ---- Self-healing ----
@@ -255,6 +260,7 @@ export function renderSettingsPanel(container, ctx) {
     const rawToken = tokenInput.value.trim();
     const clearAuth = Boolean(clearAuthCb.checked);
     const newTrustProxy = Boolean(trustProxyCb.checked);
+    const newOauthCallbackPublic = Boolean(oauthCallbackPublicCb.checked);
     const newPublicHost = publicHostInput.value.trim();
     const newAutoHeal = autoHealSelect.value !== 'false';
     const newAutoHealMax = Math.max(1, Math.min(20, parseInt(autoHealMaxInput.value, 10) || 5));
@@ -270,6 +276,7 @@ export function renderSettingsPanel(container, ctx) {
     const oldAdmin = paths.admin || '/admin';
     const oldVnc = (paths.vnc || '/vnc').replace(/\/+$/, '') || '/vnc';
     const oldTrustProxy = Boolean(status?.trustProxy);
+    const oldOauthCallbackPublic = Boolean(status?.oauthCallbackPublic);
     const oldPublicHost = String(status?.publicHost || '').trim();
     const oldAutoHeal = status?.autoHealPlugins !== false;
     const oldAutoHealMax = Number(status?.autoHealMaxPerBoot) || 5;
@@ -283,6 +290,7 @@ export function renderSettingsPanel(container, ctx) {
     if (rawToken) diffs.push(`${t('settings', 'tokenLabel')}: ${t('settings', 'diffTokenUpdated')}`);
     else if (clearAuth && status?.hasAuthToken) diffs.push(`${t('settings', 'tokenLabel')}: ${t('settings', 'diffTokenCleared')}`);
     if (newTrustProxy !== oldTrustProxy) diffs.push(`${t('settings', 'trustProxyLabel')}: ${oldTrustProxy} → ${newTrustProxy}`);
+    if (newOauthCallbackPublic !== oldOauthCallbackPublic) diffs.push(`${t('settings', 'oauthCallbackPublicLabel')}: ${oldOauthCallbackPublic} → ${newOauthCallbackPublic}`);
     if (newPublicHost !== oldPublicHost) diffs.push(`${t('settings', 'publicHostLabel')}: ${oldPublicHost || t('common', 'none')} → ${newPublicHost || t('common', 'none')}`);
     if (newAutoHeal !== oldAutoHeal) diffs.push(`${t('settings', 'autoHealLabel')}: ${oldAutoHeal} → ${newAutoHeal}`);
     if (newAutoHealMax !== oldAutoHealMax) diffs.push(`${t('settings', 'autoHealMaxLabel')}: ${oldAutoHealMax} → ${newAutoHealMax}`);
@@ -301,6 +309,7 @@ export function renderSettingsPanel(container, ctx) {
       authToken: rawToken || undefined,
       clearAuthToken: clearAuth,
       trustProxy: newTrustProxy,
+      oauthCallbackPublic: newOauthCallbackPublic,
       publicHost: newPublicHost,
       autoHealPlugins: newAutoHeal,
       autoHealMaxPerBoot: newAutoHealMax,
@@ -334,6 +343,13 @@ export function renderSettingsPanel(container, ctx) {
         htmlFor: 'cfgTrustProxy',
         desc: t('settings', 'trustProxyDesc'),
         control: trustProxyCb,
+        auto: true
+      }),
+      settingRow({
+        label: t('settings', 'oauthCallbackPublicLabel'),
+        htmlFor: 'cfgOauthCallbackPublic',
+        desc: t('settings', 'oauthCallbackPublicDesc'),
+        control: oauthCallbackPublicCb,
         auto: true
       }),
       settingRow({

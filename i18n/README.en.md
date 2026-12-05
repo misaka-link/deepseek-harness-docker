@@ -363,7 +363,7 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 ### v1.0.3
 
 - **Upgrade built-in DSH core to `@deepseek-ai/dsh@0.2.3-alpha.4`**: Synced supply-chain integrity hash, compatibility matrix (upper bound `<=0.2.3-alpha.4`, minimum floor `0.2.3-alpha.2`), and built-in helper client fallback version.
-- **Fix DeepSeek account OAuth login & callback `Host` alignment (PR #25)**: Forward normalized loopback `Host` in both manual callback relay and direct proxy, enforce strict `302` exchange validation, preserve explicit ports on HTTP `:80` / HTTPS localhost, and unwrap `0.2.3+` account status streams.
+- **Fix DeepSeek account OAuth login & callback `Host` alignment (PR #25)**: Add `oauthCallbackPublic` (`OAUTH_CALLBACK_PUBLIC`) toggle (off by default for manual callback paste), forward normalized loopback `Host`, enforce strict `302` exchange validation, preserve explicit ports on HTTP `:80` / HTTPS localhost, and unwrap `0.2.3+` account status streams.
 - **Add 8-language README documentation & sync gate**: Added localized READMEs under `i18n/` (`en` / `es` / `fr` / `de` / `ru` / `pt` / `ja`) with automated version, tag, switcher, and link consistency checks.
 
 ### v1.0.2

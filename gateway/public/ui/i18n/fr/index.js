@@ -574,6 +574,8 @@ export const settings = {
   clearTokenLabel: 'Effacer le code actuel (retour à l’initialisation après redémarrage)',
   trustProxyLabel: 'Faire confiance au proxy inverse (trustProxy)',
   trustProxyDesc: 'Activez derrière Nginx / Caddy / Cloudflare pour l’IP client et HTTPS',
+  oauthCallbackPublicLabel: 'Redirection OAuth publique directe (oauthCallbackPublic)',
+  oauthCallbackPublicDesc: 'Désactivé par défaut (connexion par collage manuel du lien). Activez uniquement en local ou tunnel SSH nécessitant /oauth/callback sans cookie passerelle',
   publicHostLabel: 'Noms d’hôte publics (publicHost)',
   publicHostPlaceholder: 'Optionnel, séparés par virgules, ex. dsh.example.com',
   publicHostHint: 'Liste blanche d’origine WebSocket (protection CSWSH).',

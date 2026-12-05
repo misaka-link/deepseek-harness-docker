@@ -509,9 +509,68 @@ try {
     assert.equal(j.errorCode, 'ACCOUNT_CALLBACK_FORWARD_FAILED');
   });
 
-  console.log('\n=== 3. GET /oauth/callback 免鉴权反代直通端到端验证 ===');
+  console.log('\n=== 3. GET /oauth/callback 默认手动模式与可选免鉴权直通开关端到端验证 ===');
 
-  await test('本机 / SSH 隧道（含非默认本地端口）直连 GET /oauth/callback 透传真实 loopback Host 且不挂载上游特权 Cookie', async () => {
+  await test('默认关闭免鉴权直通（oauthCallbackPublic=false）：未登录请求拦截为 401/302 且不触达上游，已登录同会话正常转发', async () => {
+    const { buildRuntimeConfig } = require(path.join(root, 'gateway/src/config/runtime-config.js'));
+    assert.equal(buildRuntimeConfig({}, {}).oauthCallbackPublic, false, '默认必须关闭免鉴权直通');
+    assert.equal(buildRuntimeConfig({ oauthCallbackPublic: true }, {}).oauthCallbackPublic, true, '持久化开启生效');
+    assert.equal(
+      buildRuntimeConfig({ oauthCallbackPublic: true }, { OAUTH_CALLBACK_PUBLIC: '0' }).oauthCallbackPublic,
+      false,
+      '环境变量 OAUTH_CALLBACK_PUBLIC=0 优先关闭'
+    );
+    assert.equal(
+      buildRuntimeConfig({ oauthCallbackPublic: false }, { OAUTH_CALLBACK_PUBLIC: '1' }).oauthCallbackPublic,
+      true,
+      '环境变量 OAUTH_CALLBACK_PUBLIC=1 优先开启'
+    );
+
+    assert.equal(app.runtimeConfig.oauthCallbackPublic, false);
+    state.mode = 'authorized';
+    state.attemptOrigin = `http://localhost:${gwPort}`;
+    resetSeen();
+
+    // 1) 未鉴权 API/探测请求直接 401，绝不触达上游 DSH
+    const rUnauth = await rawRequest(gwPort, '/oauth/callback?code=ok&state=valid_state_1', {
+      headers: { host: `localhost:${gwPort}` }
+    });
+    assert.equal(rUnauth.status, 401);
+    assert.equal(state.seenHosts.length, 0, '默认关闭时未鉴权请求不得转发至上游 DSH');
+
+    // 2) 未鉴权浏览器 HTML 导航重定向至 /login（保留原始 callback 地址）
+    const rHtml = await rawRequest(gwPort, '/oauth/callback?code=ok&state=valid_state_1', {
+      headers: { host: `localhost:${gwPort}`, accept: 'text/html' }
+    });
+    assert.equal(rHtml.status, 302);
+    assert.ok(String(rHtml.headers.location || '').startsWith('/login?redirect='), 'HTML 导航应重定向到 /login');
+    assert.equal(state.seenHosts.length, 0);
+
+    // 3) 已持有网关鉴权的同浏览器请求仍正常对齐 loopback Host 完成回调
+    const rAuthed = await rawRequest(gwPort, '/oauth/callback?code=ok&state=valid_state_1', {
+      headers: {
+        host: `localhost:${gwPort}`,
+        authorization: 'Bearer OAuth-Test-Strong-Token#2026'
+      }
+    });
+    assert.equal(rAuthed.status, 302);
+    assert.equal(state.lastSeenHost, `localhost:${gwPort}`);
+
+    // 4) /admin/api/status 暴露 oauthCallbackPublic / trustProxy / publicHost 当前状态
+    const rStatus = await rawRequest(gwPort, '/admin/api/status', {
+      headers: { authorization: 'Bearer OAuth-Test-Strong-Token#2026' }
+    });
+    assert.equal(rStatus.status, 200);
+    const statusJson = JSON.parse(rStatus.text);
+    assert.equal(statusJson.oauthCallbackPublic, false);
+    assert.equal(statusJson.trustProxy, false);
+    assert.equal(statusJson.publicHost, '');
+  });
+
+  // 开启 oauthCallbackPublic 后验证免鉴权直通与参数边界守卫
+  app.runtimeConfig.oauthCallbackPublic = true;
+
+  await test('显式开启 oauthCallbackPublic=true 后：合法单值 code+state 的 GET 请求免鉴权直通且不挂载特权 Cookie，缺失/重复参数与非 GET 仍拦截 401', async () => {
     state.mode = 'authorized';
 
     for (const hostHeader of [`localhost:${gwPort}`, `127.0.0.1:${gwPort}`, `[::1]:${gwPort}`, 'localhost:9090']) {
@@ -526,9 +585,20 @@ try {
       assert.ok(!state.lastSeenCookie.includes('dsh_session=upstream_ok'), '免鉴权直通路径不得自动注入上游特权 Cookie');
     }
 
-    // 非 GET/HEAD 方法不得绕过网关鉴权
-    const rPost = await rawRequest(gwPort, '/oauth/callback?code=ok&state=valid_state_1', { method: 'POST' });
-    assert.equal(rPost.status, 401);
+    // 缺失 code/state、重复参数、HEAD 与 POST 均在网关层直接拦截 401（不触达上游）
+    resetSeen();
+    for (const [method, urlPath] of [
+      ['GET', '/oauth/callback'],
+      ['GET', '/oauth/callback?code=ok'],
+      ['GET', '/oauth/callback?state=valid_state_1'],
+      ['GET', '/oauth/callback?code=a&code=b&state=valid_state_1'],
+      ['HEAD', '/oauth/callback?code=ok&state=valid_state_1'],
+      ['POST', '/oauth/callback?code=ok&state=valid_state_1']
+    ]) {
+      const rBad = await rawRequest(gwPort, urlPath, { method });
+      assert.equal(rBad.status, 401, `expected 401 for ${method} ${urlPath}, got ${rBad.status}`);
+    }
+    assert.equal(state.seenHosts.length, 0, '非法参数或非 GET 方法不得触达上游 DSH');
   });
 
   await test('远端地址栏手动改 IP 或 HTTPS 反代直连 GET /oauth/callback 自动归一为 localhost:<port>', async () => {

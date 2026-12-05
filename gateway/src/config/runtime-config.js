@@ -39,6 +39,12 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
     envTrustProxyRaw === 'true' ||
     envTrustProxyRaw === '0' ||
     envTrustProxyRaw === 'false';
+  const envOauthPubRaw = env.OAUTH_CALLBACK_PUBLIC !== undefined ? String(env.OAUTH_CALLBACK_PUBLIC).trim().toLowerCase() : '';
+  const hasExplicitOauthPubEnv =
+    envOauthPubRaw === '1' ||
+    envOauthPubRaw === 'true' ||
+    envOauthPubRaw === '0' ||
+    envOauthPubRaw === 'false';
 
   warnConfigConflict('PROXY_PORT', env.PROXY_PORT, cfg.proxyPort);
   warnConfigConflict('ADMIN_PATH', env.ADMIN_PATH, cfg.adminPath);
@@ -46,6 +52,9 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
   warnConfigConflict('PUBLIC_HOST', envPublicHost, cfg.publicHost);
   if (hasExplicitTrustProxyEnv) {
     warnConfigConflict('TRUST_PROXY', envTrustProxyRaw === '1' || envTrustProxyRaw === 'true', cfg.trustProxy);
+  }
+  if (hasExplicitOauthPubEnv) {
+    warnConfigConflict('OAUTH_CALLBACK_PUBLIC', envOauthPubRaw === '1' || envOauthPubRaw === 'true', cfg.oauthCallbackPublic);
   }
 
   const authTokenSource = (env.AUTH_TOKEN || env.ACCESS_CODE || '').trim()
@@ -80,6 +89,13 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
     ? (envTrustProxyRaw === '1' || envTrustProxyRaw === 'true')
     : (cfg.trustProxy === true || cfg.trustProxy === '1' || cfg.trustProxy === 'true');
 
+  const oauthCallbackPublicSource = hasExplicitOauthPubEnv
+    ? 'env'
+    : (cfg.oauthCallbackPublic !== undefined ? 'persisted' : 'default');
+  const oauthCallbackPublic = hasExplicitOauthPubEnv
+    ? (envOauthPubRaw === '1' || envOauthPubRaw === 'true')
+    : (cfg.oauthCallbackPublic === true || cfg.oauthCallbackPublic === '1' || cfg.oauthCallbackPublic === 'true');
+
   const autoHealPlugins = cfg.autoHealPlugins !== false;
   const autoHealMaxPerBoot = Math.max(1, Math.min(50, Number(cfg.autoHealMaxPerBoot) || 5));
   const pruneStaleBundles = normalizePruneMode(cfg.pruneStaleBundles);
@@ -107,6 +123,8 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
     publicHostSource,
     trustProxy,
     trustProxySource,
+    oauthCallbackPublic,
+    oauthCallbackPublicSource,
     proxyTimeoutMs,
     autoHealPlugins,
     autoHealMaxPerBoot,

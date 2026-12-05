@@ -45,9 +45,15 @@ const { isBrowserPluginDisabled } = require('./routes/desktop-control');
 const { createAdminRouter } = require('./routes/admin');
 
 const PUBLIC_PROXY_PATHS = new Set([
-  '/manifest.webmanifest',
-  '/oauth/callback'
+  '/manifest.webmanifest'
 ]);
+
+function hasValidOAuthCallbackQuery(searchParams) {
+  if (!searchParams) return false;
+  const codes = searchParams.getAll('code');
+  const states = searchParams.getAll('state');
+  return codes.length === 1 && Boolean(codes[0]) && states.length === 1 && Boolean(states[0]);
+}
 
 function loadDefaultServices(capabilities) {
   const desktopManager = capabilities.desktop.supported
@@ -236,8 +242,16 @@ function createApp(deps = {}) {
       return handleAccountCallbackRoute(req, res, routeCtx);
     }
 
-    // 7. Public proxy passthrough paths (e.g. /oauth/callback)
-    if (PUBLIC_PROXY_PATHS.has(pathname) && (req.method === 'GET' || req.method === 'HEAD')) {
+    // 7. Public proxy passthrough paths (/manifest.webmanifest, and opt-in GET /oauth/callback?code=...&state=...)
+    const isOptInOAuthCallback =
+      pathname === '/oauth/callback' &&
+      Boolean(runtimeConfig.oauthCallbackPublic) &&
+      req.method === 'GET' &&
+      hasValidOAuthCallbackQuery(parsedUrl.searchParams);
+    if (
+      (PUBLIC_PROXY_PATHS.has(pathname) && (req.method === 'GET' || req.method === 'HEAD')) ||
+      isOptInOAuthCallback
+    ) {
       await dshProxy.alignHeaders(req, { publicPassthrough: true });
       return dshProxy.web(req, res);
     }

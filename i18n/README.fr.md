@@ -363,7 +363,7 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 ### v1.0.3
 
 - **Mise à jour du cœur DSH intégré vers `@deepseek-ai/dsh@0.2.3-alpha.4`** : Synchronisation du hash d’intégrité, de la matrice de compatibilité (borne supérieure `<=0.2.3-alpha.4`, socle minimal `0.2.3-alpha.2`) et de la version de repli de l’assistant intégré.
-- **Correction de l’alignement `Host` sur la connexion et le callback OAuth DeepSeek (PR #25)** : Transmission du `Host` loopback normalisé dans le relais manuel et le proxy direct avec validation stricte `302`, conservation des ports explicites en HTTP `:80` / HTTPS local et décodage du flux d’état de compte `0.2.3+`.
+- **Correction de l’alignement `Host` sur la connexion et le callback OAuth DeepSeek (PR #25)** : Ajout du commutateur `oauthCallbackPublic` (`OAUTH_CALLBACK_PUBLIC`, désactivé par défaut au profit du collage manuel) et transmission du `Host` loopback normalisé avec validation stricte `302`, conservation des ports explicites en HTTP `:80` / HTTPS local et décodage du flux d’état de compte `0.2.3+`.
 - **Documentation README en 8 langues et porte de synchronisation** : Ajout des guides complets dans `i18n/` (`en` / `es` / `fr` / `de` / `ru` / `pt` / `ja`) avec vérification automatique des versions, tags et liens.
 
 ### v1.0.2

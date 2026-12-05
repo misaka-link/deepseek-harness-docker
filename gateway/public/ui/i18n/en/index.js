@@ -574,6 +574,8 @@ export const settings = {
   clearTokenLabel: 'Clear existing passcode (returns to initial setup on restart)',
   trustProxyLabel: 'Trust Reverse Proxy (trustProxy)',
   trustProxyDesc: 'Enable behind Nginx / Caddy / Cloudflare to honor X-Forwarded-Proto & client IP',
+  oauthCallbackPublicLabel: 'Public OAuth Callback Passthrough (oauthCallbackPublic)',
+  oauthCallbackPublicDesc: 'Off by default (use manual callback URL paste to sign in). Enable only for localhost / SSH tunnel setups requiring unauthenticated /oauth/callback redirects',
   publicHostLabel: 'Public Hostnames (publicHost)',
   publicHostPlaceholder: 'Optional comma-separated hosts, e.g. dsh.example.com',
   publicHostHint: 'Allowlisted for WebSocket origin verification (CSWSH protection).',

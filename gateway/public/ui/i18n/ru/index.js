@@ -574,6 +574,8 @@ export const settings = {
   clearTokenLabel: 'Сбросить текущий код (после перезапуска откроется мастер настройки)',
   trustProxyLabel: 'Доверять обратному прокси (trustProxy)',
   trustProxyDesc: 'Включите за Nginx / Caddy / Cloudflare для определения IP клиента и HTTPS',
+  oauthCallbackPublicLabel: 'Публичный пропуск OAuth callback (oauthCallbackPublic)',
+  oauthCallbackPublicDesc: 'По умолчанию выключено (вход через ручную вставку ссылки). Включайте только при локальном подключении или SSH-туннеле для автоматического /oauth/callback',
   publicHostLabel: 'Публичные хосты (publicHost)',
   publicHostPlaceholder: 'Необязательно, через запятую, напр. dsh.example.com',
   publicHostHint: 'Белый список Origin для WebSocket (защита от CSWSH).',

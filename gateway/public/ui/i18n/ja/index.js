@@ -574,6 +574,8 @@ export const settings = {
   clearTokenLabel: '現在のパスコードを消去（再起動後に初期設定画面へ戻ります）',
   trustProxyLabel: 'リバースプロキシを信頼 (trustProxy)',
   trustProxyDesc: 'Nginx / Caddy / Cloudflare 配下でクライアント IP と HTTPS を正しく認識します',
+  oauthCallbackPublicLabel: '未認証 OAuth 自動コールバック転送 (oauthCallbackPublic)',
+  oauthCallbackPublicDesc: '既定はオフ（手動でコールバック URL を貼り付けてログイン）。ローカルまたは SSH トンネル接続で自動 /oauth/callback が必要な場合のみ有効化してください',
   publicHostLabel: '公開ホスト名 (publicHost)',
   publicHostPlaceholder: '任意（カンマ区切り、例: dsh.example.com）',
   publicHostHint: 'WebSocket 同一オリジン検証（CSWSH 対策）の許可リスト。',

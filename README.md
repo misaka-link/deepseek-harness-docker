@@ -353,7 +353,7 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 ### v1.0.3
 
 - **内置 DSH 核心升级至 `@deepseek-ai/dsh@0.2.3-alpha.4`**：同步更新供应链哈希与版本兼容矩阵（推荐版本与兼容区间上界更新为 `<=0.2.3-alpha.4`，最低兼容基线保持 `0.2.3-alpha.2`），并同步内置助手客户端默认回退版本。
-- **修复 DeepSeek 账号 OAuth 登录与回调全链路 `Host` 不匹配问题（PR #25）**：手动回调中继与免鉴权反代直通均透传归一后的回环 `Host` 并以 `302` 严格判定兑换成功；修复 HTTP `:80` / 本机 HTTPS 登录 origin 丢失显式端口与 `0.2.3+` 账号状态流解包。
+- **修复 DeepSeek 账号 OAuth 登录与回调全链路 `Host` 不匹配问题（PR #25）**：新增 `oauthCallbackPublic`（`OAUTH_CALLBACK_PUBLIC`）开关且默认关闭（默认走手动粘贴回调）；手动回调中继与按需开启的自动直通均透传归一后的回环 `Host` 并以 `302` 严格判定兑换成功；修复 HTTP `:80` / 本机 HTTPS 登录 origin 丢失显式端口与 `0.2.3+` 账号状态流解包。
 - **新增 8 语言 README 文档与多语言版本同步门禁**：在 `i18n/` 下提供 `en` / `es` / `fr` / `de` / `ru` / `pt` / `ja` 完整文档并接入版本号、标签、导航与相对链接一致性门禁。
 
 ### v1.0.2

@@ -574,6 +574,8 @@ export const settings = {
   clearTokenLabel: '清除现有访问口令（清除后重启将回到初始化设置页）',
   trustProxyLabel: '信任反向代理 (trustProxy)',
   trustProxyDesc: '部署在 Nginx / Caddy / Cloudflare 后时启用，用于正确识别客户端真实 IP 与 HTTPS 协议',
+  oauthCallbackPublicLabel: '免鉴权 OAuth 自动回调直通 (oauthCallbackPublic)',
+  oauthCallbackPublicDesc: '默认关闭（默认通过手动粘贴回调链接登录）；仅在本机或 SSH 隧道直连且需跨会话自动完成 /oauth/callback 时按需开启',
   publicHostLabel: '对外访问主机名 (publicHost)',
   publicHostPlaceholder: '可选，多个域名用逗号分隔，例如 dsh.example.com',
   publicHostHint: '用于 WebSocket 同源安全校验白名单（防 CSWSH 攻击）。',
