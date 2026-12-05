@@ -288,7 +288,7 @@ window.__ModuleLoader__.load({
           if (j && j.version) { cachedVersion = String(j.version); return cachedVersion; }
         }
       } catch (e) {}
-      cachedVersion = '0.2.3-alpha.3';
+      cachedVersion = '0.2.3-alpha.4';
       return cachedVersion;
     }
     function activeLocale(ctx) {
@@ -366,10 +366,13 @@ window.__ModuleLoader__.load({
         (async () => {
           try {
             for await (const rawItem of stream) {
-              const unwrapped = rawItem && typeof rawItem === 'object' && rawItem.ok === true && rawItem.value
+              if (rawItem && typeof rawItem.accept === 'function') {
+                try { rawItem.accept(); } catch (e) {}
+              }
+              const unwrapped = rawItem && typeof rawItem === 'object' && 'value' in rawItem && rawItem.value && typeof rawItem.value === 'object'
                 ? rawItem.value
                 : rawItem;
-              const state = unwrapped && typeof unwrapped === 'object' && unwrapped.state
+              const state = unwrapped && typeof unwrapped === 'object' && unwrapped.state && typeof unwrapped.state === 'object'
                 ? unwrapped.state
                 : unwrapped;
               if (!state || typeof state !== 'object') continue;
@@ -870,6 +873,11 @@ window.__ModuleLoader__.load({
             beginSignIn();
           };
           window.addEventListener('dsh-container-helper:open', handleOpen);
+          if (ctx && typeof ctx.effect === 'function') {
+            ctx.effect(() => () => {
+              try { window.removeEventListener('dsh-container-helper:open', handleOpen); } catch (e) {}
+            });
+          }
         } catch (e) {}
       }
       if (ctx && ctx.slots && typeof ctx.slots.inject === 'function') {

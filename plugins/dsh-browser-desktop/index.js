@@ -388,7 +388,7 @@ export function apply(ctx, config = {}) {
 
     return {
       url: targetUrl,
-      tabId,
+      ...(typeof tabId === 'string' && tabId ? { tabId } : {}),
       reused,
       resolution: effectiveRes,
       vncUrl: `${vncPath()}/?autoconnect=1&resize=scale&view_only=0&reconnect=1`,
@@ -977,13 +977,17 @@ export function apply(ctx, config = {}) {
   // 一次性旧值迁移（仅此一次，之后 DSH 设置命名空间不再生效）
   migrateLegacySettingsOnce().catch((e) => console.warn('[dsh-browser-desktop] 旧设置迁移失败(已忽略):', e.message));
 
-  // 插件被卸载/重载时清理注册，避免残留工具与提示词
+  // 插件被卸载/重载时清理注册，避免残留工具与提示词（兼容 Cordis 4.2 effect 与旧版 dispose）
+  const cleanupAll = () => {
+    clearRegisterRetry();
+    unregisterTools();
+    unregisterPrompt();
+    enabledState = null;
+  };
+  if (typeof ctx.effect === 'function') {
+    ctx.effect(() => cleanupAll);
+  }
   if (typeof ctx.on === 'function') {
-    ctx.on('dispose', () => {
-      clearRegisterRetry();
-      unregisterTools();
-      unregisterPrompt();
-      enabledState = null;
-    });
+    ctx.on('dispose', cleanupAll);
   }
 }

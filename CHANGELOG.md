@@ -4,6 +4,20 @@
 
 ---
 
+## [v1.0.3] - 2026-12-05
+
+### 新增特性与优化
+- **内置 DSH 核心升级至 `@deepseek-ai/dsh@0.2.3-alpha.4`**：同步更新供应链哈希与版本兼容矩阵（推荐版本与兼容区间上界更新为 `<=0.2.3-alpha.4`，最低兼容基线保持 `0.2.3-alpha.2`），并同步内置助手客户端默认回退版本。
+- **新增 8 语言 README 文档与多语言版本同步门禁**：根目录 `README.md`（简体中文）与 `i18n/` 下 `en` / `es` / `fr` / `de` / `ru` / `pt` / `ja` 完整文档提供顶部双向语言导航，`tests/gates/suite-version-sync.mjs` 同步校验 8 份文档的版本号、镜像标签、互链与相对路径完整性。
+
+### 缺陷修复
+- **修复 DeepSeek 账号 OAuth 登录与回调全链路 `Host` 不匹配问题（PR #25）**：
+  - 手动回调中继（`POST /account/callback`）改用 `node:http` 透传归一后的回环 `Host`、以 `302` 严格判定兑换成功、将超时延长至 `35s`，兼容浏览器 HSTS 将 `:80` / `:443` 升级为无端口 `https://localhost` 场景并提供 8 语言 `ACCOUNT_CALLBACK_REJECTED` 错误提示；
+  - 网关免鉴权反代直通（`GET /oauth/callback`）保留并归一回环 `Host`（修复本机与 SSH 隧道自动回调 `404`），跳过 HTML 垫片注入以保护失败页 CSP；
+  - 修复客户端补丁 `patchAccountLoginOrigin` 在 HTTP 默认 `80` 端口及本机 HTTPS 访问下丢失显式端口导致无法发起登录的问题，并兼容存量数据卷旧版补丁自动升级；
+  - 修复内置 `dsh-container-helper` 插件对 DSH `0.2.3+` 实时账号状态流 `RemoteStreamItem`（`{ value: { type, state }, accept }`）的解包、帧确认与退出状态同步。
+- **修复内置桌面插件工具输出与侧栏交互细节**：`dsh-browser-desktop` 在关闭 CDP 时省略空的 `tabId` 字段以通过 `dsh-tools` JSON Schema 输出校验，修复 `__DSH_OPEN_SIDEBAR_TAB__` 侧栏打开参数签名，并为内置插件补充 Cordis `4.2` `ctx.effect` 卸载清理。
+
 ## [v1.0.2] - 2026-11-29
 
 ### 新增特性与优化

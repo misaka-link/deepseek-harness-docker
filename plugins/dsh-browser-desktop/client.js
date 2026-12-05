@@ -671,7 +671,7 @@ window.__ModuleLoader__.load({
           window.__DSH_OPEN_SIDEBAR_TAB__ = (kind) => {
             try {
               if (typeof scopedCtx.sidebarRight?.openTab === 'function') {
-                scopedCtx.sidebarRight.openTab({ kind });
+                scopedCtx.sidebarRight.openTab(kind);
               }
             } catch (err) {
               console.warn('[dsh-browser-desktop] 呼出右侧边栏 Tab 失败:', err);

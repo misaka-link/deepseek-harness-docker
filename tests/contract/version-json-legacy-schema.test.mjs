@@ -66,8 +66,8 @@ check('version.json 同时包含 legacy compatibility 块与 compatibilityV1 块
   assert.ok(versionJson.compatibilityV1 && versionJson.compatibilityV1.schema === 1);
 });
 
-check('v0.2.16 解析器将 0.2.3-alpha.3 与 0.2.3-alpha.2 均判定为 success（绝不误报 danger）', () => {
-  for (const v of ['0.2.3-alpha.3', '0.2.3-alpha.2']) {
+check('v0.2.16 解析器将 0.2.3-alpha.4 / 0.2.3-alpha.3 / 0.2.3-alpha.2 均判定为 success（绝不误报 danger）', () => {
+  for (const v of ['0.2.3-alpha.4', '0.2.3-alpha.3', '0.2.3-alpha.2']) {
     const res = evaluateLegacyV0216(v, versionJson);
     assert.equal(res.level, 'success', `${v} level`);
     assert.equal(res.isAdapted, true, `${v} isAdapted`);
@@ -100,8 +100,8 @@ check('所有低于 0.2.3-alpha.2 的旧引擎均返回 danger + engine-unsuppor
   }
 });
 
-check('0.2.3-alpha.3 与 0.2.3-alpha.2 均判定为 success + adapted；更高 0.2.x 未收录版本判定为 warning + unadapted', () => {
-  for (const v of ['0.2.3-alpha.3', '0.2.3-alpha.2']) {
+check('0.2.3-alpha.4 / 0.2.3-alpha.3 / 0.2.3-alpha.2 均判定为 success + adapted；更高 0.2.x 未收录版本判定为 warning + unadapted', () => {
+  for (const v of ['0.2.3-alpha.4', '0.2.3-alpha.3', '0.2.3-alpha.2']) {
     const adapted = versionService.evaluateTargetVersion(v, versionJson);
     assert.equal(adapted.level, 'success', `${v} level`);
     assert.equal(adapted.kind, 'adapted', `${v} kind`);

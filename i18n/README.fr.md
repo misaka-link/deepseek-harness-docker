@@ -2,19 +2,19 @@
 
 # DeepSeek Harness Docker
 
-[简体中文](../README.md) · [English](README.en.md) · [日本語](README.ja.md) · [Español](README.es.md) · **Français** · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md)
+[简体中文](../README.md) · [English](README.en.md) · [Español](README.es.md) · **Français** · [Deutsch](README.de.md) · [Русский](README.ru.md) · [Português](README.pt.md) · [日本語](README.ja.md)
 
 Suite conteneurisée clé en main pour [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)<br>
 Passerelle sécurisée unifiée · Console d’administration native · Bureau virtuel conteneurisé · Instantanés de configuration — prêt en une seule commande.
 
-[![Suite](https://img.shields.io/badge/Suite-v1.0.2-111827?style=flat-square)](../CHANGELOG.md)
+[![Suite](https://img.shields.io/badge/Suite-v1.0.3-111827?style=flat-square)](../CHANGELOG.md)
 [![DSH Engine](https://img.shields.io/badge/DSH_Engine-%E2%89%A5_0.2.3--alpha.2-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases)
 [![Node.js](https://img.shields.io/badge/Node.js-24.22.3-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Debian](https://img.shields.io/badge/Debian-13_Trixie-A81D33?style=flat-square&logo=debian&logoColor=white)](https://www.debian.org/)
 [![Arch](https://img.shields.io/badge/Arch-amd64_%C2%B7_arm64_(mini)-6B7280?style=flat-square)](#variants)
 [![GHCR](https://img.shields.io/badge/GHCR-deepseek--harness--docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://github.com/misaka-link/deepseek-harness-docker/pkgs/container/deepseek-harness-docker)
 
-Version de la suite `1.0.2` ｜ Compatible avec le noyau officiel DSH `>= 0.2.3-alpha.2` (`0.2.3-alpha.3` embarqué)
+Version de la suite `1.0.3` ｜ Compatible avec le noyau officiel DSH `>= 0.2.3-alpha.2` (`0.2.3-alpha.4` embarqué)
 
 **[Variantes d’image](#variants)** · **[Démarrage rapide](#quick-start)** · **[Aperçu](#screenshots)** · **[Variables d’environnement](#env-vars)** · **[Déploiement avancé](#advanced)** · **[Journal des modifications](#changelog)**
 
@@ -31,7 +31,7 @@ Version de la suite `1.0.2` ｜ Compatible avec le noyau officiel DSH `>= 0.2.3-
 
 | | |
 |---|---|
-| **Console Web Admin alignée sur DSH** | Charte visuelle identique à DSH officiel ; 8 langues d’interface (`zh` / `en` / `ja` / `es` / `fr` / `de` / `ru` / `pt`) et thèmes Clair / Sombre / Système / Suivre DSH sans scintillement initial |
+| **Console Web Admin alignée sur DSH** | Charte visuelle identique à DSH officiel ; 8 langues d’interface (`zh` / `en` / `es` / `fr` / `de` / `ru` / `pt` / `ja`) et thèmes Clair / Sombre / Système / Suivre DSH sans scintillement initial |
 | **Changement de noyau à chaud** | Bascule en ligne entre les versions officielles du noyau DSH avec garde-fou de version minimale, instantané préalable et retour arrière automatique en cas d’échec au démarrage |
 | **Instantanés et sauvegardes** | Empaquetage asynchrone d’archives `.dsh`, import externe et restauration bi-mode (« Configuration seule » ou « Restauration complète ») |
 | **Bureau virtuel conteneurisé** | Chromium + noVNC (`/vnc/`) intégré avec le plugin `dsh-browser-desktop` pour le pilotage web et les captures d’écran par l’IA |
@@ -75,10 +75,10 @@ Registre : `ghcr.io/misaka-link/deepseek-harness-docker`. Chaque publication fou
 
 | Variante | Tag flottant | Version suite figée | Version DSH figée | Alias | Architectures |
 |---|---|---|---|---|---|
-| Standard | `:latest` | `:1.0.2` · `:v1.0.2` | `:0.2.3-alpha.3` · `:dsh-0.2.3-alpha.3` | `:standard` · `:latest-standard` | `linux/amd64` |
-| Market | `:latest-market` | `:1.0.2-market` · `:v1.0.2-market` | `:0.2.3-alpha.3-market` · `:dsh-0.2.3-alpha.3-market` | `:market` | `linux/amd64` |
-| Full | `:latest-full` | `:1.0.2-full` · `:v1.0.2-full` | `:0.2.3-alpha.3-full` · `:dsh-0.2.3-alpha.3-full` | `:full` | `linux/amd64` |
-| Mini | `:latest-mini` | `:1.0.2-mini` · `:v1.0.2-mini` | `:0.2.3-alpha.3-mini` · `:dsh-0.2.3-alpha.3-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
+| Standard | `:latest` | `:1.0.3` · `:v1.0.3` | `:0.2.3-alpha.4` · `:dsh-0.2.3-alpha.4` | `:standard` · `:latest-standard` | `linux/amd64` |
+| Market | `:latest-market` | `:1.0.3-market` · `:v1.0.3-market` | `:0.2.3-alpha.4-market` · `:dsh-0.2.3-alpha.4-market` | `:market` | `linux/amd64` |
+| Full | `:latest-full` | `:1.0.3-full` · `:v1.0.3-full` | `:0.2.3-alpha.4-full` · `:dsh-0.2.3-alpha.4-full` | `:full` | `linux/amd64` |
+| Mini | `:latest-mini` | `:1.0.3-mini` · `:v1.0.3-mini` | `:0.2.3-alpha.4-mini` · `:dsh-0.2.3-alpha.4-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
 
 Images de base : Standard / Market / Mini reposent sur `node:24.22.3-trixie-slim` ; Full repose sur `node:24.22.3-trixie`.
 
@@ -111,7 +111,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest
 ```
 
-<sub>Figer la version : `:1.0.2` ou `:0.2.3-alpha.3`</sub>
+<sub>Figer la version : `:1.0.3` ou `:0.2.3-alpha.4`</sub>
 
 <details>
 <summary><b>Market</b> (<code>:latest-market</code>) · Avec <code>dshmarket</code> et le plugin d’effort de réflexion préinstallés</summary>
@@ -130,7 +130,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-market
 ```
 
-<sub>Figer la version : `:1.0.2-market` ou `:0.2.3-alpha.3-market`</sub>
+<sub>Figer la version : `:1.0.3-market` ou `:0.2.3-alpha.4-market`</sub>
 
 </details>
 
@@ -151,7 +151,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-full
 ```
 
-<sub>Figer la version : `:1.0.2-full` ou `:0.2.3-alpha.3-full`</sub>
+<sub>Figer la version : `:1.0.3-full` ou `:0.2.3-alpha.4-full`</sub>
 
 </details>
 
@@ -171,7 +171,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-mini
 ```
 
-<sub>Mini n’inclut pas Chromium — **inutile de monter `./data/browser`**. Figer la version : `:1.0.2-mini` ou `:0.2.3-alpha.3-mini`</sub>
+<sub>Mini n’inclut pas Chromium — **inutile de monter `./data/browser`**. Figer la version : `:1.0.3-mini` ou `:0.2.3-alpha.4-mini`</sub>
 
 </details>
 
@@ -214,7 +214,7 @@ docker compose up -d
 
 ### Espace de travail et vérification d’accès
 
-| Vérification d’accès et assistant initial | Espace de travail officiel DSH Web (`0.2.3-alpha.3`) |
+| Vérification d’accès et assistant initial | Espace de travail officiel DSH Web (`0.2.3-alpha.4`) |
 | :---: | :---: |
 | ![Vérification d’accès](../doc/01-login-auth.png) | ![Espace DSH Web](../doc/02-dsh-web.png) |
 | Ouvre l’assistant `/setup` lorsqu’aucun code n’est configuré (8 langues et mode sombre) | Compression native en flux continu et passage automatique en `wss://` sous HTTPS |
@@ -345,7 +345,7 @@ L’OAuth de la plateforme DeepSeek n’accepte que les URL de retour `localhost
 
 ### Hôtes ARM64
 
-Seule la variante `mini` (`:latest-mini` / `:1.0.2-mini`) fournit un manifeste multi-architecture `linux/amd64` + `linux/arm64` destiné aux machines Apple Silicon, Raspberry Pi, RK3588 et serveurs ARM64 :
+Seule la variante `mini` (`:latest-mini` / `:1.0.3-mini`) fournit un manifeste multi-architecture `linux/amd64` + `linux/arm64` destiné aux machines Apple Silicon, Raspberry Pi, RK3588 et serveurs ARM64 :
 
 ```bash
 docker image inspect ghcr.io/misaka-link/deepseek-harness-docker:latest-mini -f '{{.Architecture}}'
@@ -360,6 +360,12 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 
 ## Journal des modifications (3 dernières versions)
 
+### v1.0.3
+
+- **Mise à jour du cœur DSH intégré vers `@deepseek-ai/dsh@0.2.3-alpha.4`** : Synchronisation du hash d’intégrité, de la matrice de compatibilité (borne supérieure `<=0.2.3-alpha.4`, socle minimal `0.2.3-alpha.2`) et de la version de repli de l’assistant intégré.
+- **Correction de l’alignement `Host` sur la connexion et le callback OAuth DeepSeek (PR #25)** : Transmission du `Host` loopback normalisé dans le relais manuel et le proxy direct avec validation stricte `302`, conservation des ports explicites en HTTP `:80` / HTTPS local et décodage du flux d’état de compte `0.2.3+`.
+- **Documentation README en 8 langues et porte de synchronisation** : Ajout des guides complets dans `i18n/` (`en` / `es` / `fr` / `de` / `ru` / `pt` / `ja`) avec vérification automatique des versions, tags et liens.
+
 ### v1.0.2
 
 - **Mise à niveau du noyau DSH embarqué vers `@deepseek-ai/dsh@0.2.3-alpha.3`** : Synchronisation du hachage d’intégrité et de la matrice de compatibilité (`<=0.2.3-alpha.3`, base minimale `0.2.3-alpha.2`) ; prise en charge native sous Linux du moteur bureautique LibreOffice, de la reconnaissance/synthèse vocale (TTS) et de la gestion des connecteurs sur `standard` / `market` / `full`.
@@ -372,14 +378,6 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 - **Correction de la fausse alerte « Nouvelle version disponible » lors du clonage d’anciens conteneurs (#24)** : Vérification croisée de `DSH_SUITE_VERSION` avec `gateway/package.json#version` intégré à l’image, repli sur la version réelle de l’image en cas d’écart et alerte en 8 langues invitant à exécuter `--force-recreate`.
 - **Ajout du guide latéral et de l’icône d’ordre des onglets pour le bureau navigateur conteneurisé** : Ajout d’un `guide.id` stable et d’une icône vectorielle `36×36` pour `dsh-browser-desktop`.
 - **Compatibilité avec `docker build` classique (hors BuildKit)** : Remplacement de la syntaxe heredoc spécifique à BuildKit dans le `Dockerfile`.
-
-### v1.0.0
-
-- **Console Web Admin alignée sur DSH** : 8 langues d’interface, thèmes Clair / Sombre / Système / Suivre DSH et rendu initial sans scintillement.
-- **Quatre variantes d’image et mise à jour en ligne des plugins préinstallés** : Variantes `standard` / `market` / `full` / `mini` ; enregistrement semver standard des plugins communautaires sur `market` et `full` avec conservation après redémarrage.
-- **Passerelle modulaire et sauvegardes longues résilientes** : Backend modulaire, compression native `br` / `gzip` en flux continu, compression parallèle `pigz` bornée et reprise automatique en cas de coupure du proxy inverse.
-- **Durcissement non-root et sécurité conteneur** : Support `PUID`/`PGID`, pré-contrôle des permissions au démarrage, page de verrouillage `503` fail-closed et `HEALTHCHECK` suivant `PROXY_PORT`.
-- **Correctifs et mise à niveau fluide** : Correction de l’archivage hors `/root`, préservation de `.internal-api-token` et fusion de `plugins-state.json` à la restauration, conservation de `trustProxy` / `publicHost` et compatibilité directe avec les volumes `0.x`.
 
 L’historique complet est disponible dans [CHANGELOG.md](../CHANGELOG.md) (en chinois) ; les versions `0.x` sont archivées sur la branche `low`.
 

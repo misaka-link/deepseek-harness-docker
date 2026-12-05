@@ -11,8 +11,8 @@
   },
   "supply": {
     "pnpmVersion": "12.5.1",
-    "dshVersion": "0.2.3-alpha.3",
-    "dshIntegrity": "sha512-oyhEaAD52NzCU+rCW8yTTKnMh8K1OaG0y6CEf3pY9HWslwwlnCnDkstk2WmeIi51ByTZOoROQdUBrV4VRcAttg==",
+    "dshVersion": "0.2.3-alpha.4",
+    "dshIntegrity": "sha512-3kGUvztI16kWRm0ThLscWnwH5fPRJeN2I0Ajue+hiTBZPNttctUuW64nP3NpHPELADD8OZG86e6qiyBvKkoIlA==",
     "marketPlugins": {
       "dshmarket": "latest",
       "@hytime/dsh-thinking-effort": "latest"
@@ -20,37 +20,54 @@
     "note": "供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件配置为 latest，每次构建拉取最新社区版本。"
   },
   "latest": {
-    "version": "1.0.2",
-    "releaseDate": "2026-11-29",
-    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.2",
-    "changelog": "内置 DSH 核心升级至 0.2.3-alpha.3；默认关闭容器 Chromium 崩溃恢复提示气泡并自愈残留锁；适配 mini 变体原生 LibreOffice 二进制裁剪（体积降至约 1.87 GB）；补齐退役包自动清理并修复同版本远端缓存倒挂误报",
+    "version": "1.0.3",
+    "releaseDate": "2026-12-05",
+    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.3",
+    "changelog": "内置 DSH 核心升级至 0.2.3-alpha.4；修复 DeepSeek 账号 OAuth 登录与回调全链路 Host 不匹配问题（PR #25）；新增 8 语言 README 文档与多语言版本同步门禁",
     "changelogList": [
-      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.2.3-alpha.3：同步供应链哈希与兼容矩阵（上界扩展至 <=0.2.3-alpha.3，最低兼容基线保持 0.2.3-alpha.2）",
-      "默认关闭容器 Chromium 崩溃恢复提示气泡：注入 --hide-crash-restore-bubble，并在浏览器启停时自动清理残留 Singleton* 锁与原子重置异常退出标记",
-      "适配 mini 变体原生 LibreOffice 二进制裁剪：自动裁剪 libreoffice-kit-linux-{x64,arm64}-glibc 二进制目录并保留包外壳，mini 镜像体积降至约 1.87 GB",
-      "补齐 0.2.3-alpha.3 退役包自动清理：存量数据卷升级时自动剥离已移除的 dsh-tool-executor-native、dsh-tool-executor-ptc 与 dsh-tool-office",
-      "修复同工程版本远端缓存倒挂误报：当远端返回同版本但内置 DSH 基线早于本镜像的陈旧元数据时自动跳过并保留本地适配列表"
+      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.2.3-alpha.4：同步供应链哈希与兼容矩阵（上界扩展至 <=0.2.3-alpha.4，最低兼容基线保持 0.2.3-alpha.2）",
+      "修复 DeepSeek 账号 OAuth 登录与回调全链路 Host 不匹配问题（PR #25）：手动回调中继透传归一后的回环 Host 并严格以 302 判定兑换成功，免鉴权反代直通保留回环 Host，修复 HTTP 80/HTTPS 本机访问登录 origin 丢端口与 0.2.3+ 账号状态流解包",
+      "新增 8 语言 README 文档与多语言版本同步门禁：在 i18n/ 提供 en / es / fr / de / ru / pt / ja 完整文档，版本同步门禁覆盖全部 8 份文档的标签、互链与相对路径完整性"
     ],
     "changelogI18n": {
       "en": [
-        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.2.3-alpha.3 with updated integrity hash and compatibility range (<=0.2.3-alpha.3, minDsh 0.2.3-alpha.2)",
-        "Suppress Chromium 'Restore pages?' crash bubble by default via --hide-crash-restore-bubble, stale Singleton* lock cleanup, and atomic crash-flag sanitization",
-        "Prune native @deepseek-ai/libreoffice-kit-linux-{x64,arm64}-glibc binaries in mini builds while preserving package shells, shrinking mini images to ~1.87 GB",
-        "Clean up retired 0.2.3-alpha.3 bundles (dsh-tool-executor-native, dsh-tool-executor-ptc, dsh-tool-office) automatically when upgrading existing volumes",
-        "Skip stale same-version remote version.json responses with older DSH baselines to prevent false 'unadapted' warnings during CDN propagation"
+        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.2.3-alpha.4 with updated integrity hash and compatibility range (<=0.2.3-alpha.4, minDsh 0.2.3-alpha.2)",
+        "Fix DeepSeek account OAuth sign-in and callback Host alignment end-to-end (PR #25): forward normalized loopback Host in manual relay and direct proxy, enforce strict 302 exchange checks, preserve explicit ports on HTTP :80 / HTTPS localhost, and unwrap 0.2.3+ account status streams",
+        "Add 8-language README documentation (zh / en / es / fr / de / ru / pt / ja) with automated version, tag, navigation, and relative-link consistency gates"
       ]
     },
     "dshChangelogList": [
-      "新增语音输入 DeepSeek 云端识别与实验性语音朗读（TTS）插件",
-      "插件管理页新增「连接器」标签，统一管理官方连接器与自定义 MCP 服务器",
-      "新增实验性 Office 桌面原生预览插件与 IM 即时通讯插件；Linux 端 Office 引擎切换为原生二进制",
-      "文件编辑默认切换为 apply_patch 工具；支持在对话中用 @ 引用已安装插件、通用设置分组与模型拖动排序",
-      "Web 客户端升级至 React 19，ui-slots / ui-primitives / ui-dockkit 拆分动态插件加载，工具扩展升级为可组合 Native/PTC 注册表",
-      "修复通过 npm 安装 DSH 时重复安装 Zod 的磁盘占用问题与多项流式/权限/重连缺陷",
-      "同步 Cordis 4.2.0-alpha.2 / Loader 1.2.0-alpha.2 / Include 1.2.0-alpha.2 / Schemastery 3.20.0-alpha.2"
+      "新增实验性 Environment 插件（支持通过 SSH 在远端主机遵循沙箱策略运行工具）与实验性会话续跑插件",
+      "工作区菜单新增「归档所有会话」，大幅改善多会话与历史图片场景下的启动和加载性能及界面交互流畅度",
+      "IM 插件新增 Telegram 适配器（支持流式回复）、QQ 合并转发/附件解析及扫码创建/绑定飞书、QQ 机器人",
+      "模型提供方与 OAR 运行时统一升级至 pi-ai 1.8.0（Gemini 支持 xhigh 推理等级）；会话日志默认仅允许发往 DeepSeek 域名",
+      "拆分 dsh-session 至 SessionStore / SessionData，调整 React 模块加载与目录选择器 Slot Factory 组合机制，新增 dsh-upgrade-plugin 技能",
+      "改进 PTC 工具折叠展示、侧边会话派生体验，以及多项流式请求、弱网重连、公式排版与移动端输入法问题修复"
     ]
   },
   "history": {
+    "1.0.2": {
+      "version": "1.0.2",
+      "releaseDate": "2026-11-29",
+      "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.2",
+      "changelog": "内置 DSH 核心升级至 0.2.3-alpha.3；默认关闭容器 Chromium 崩溃恢复提示气泡并自愈残留锁；适配 mini 变体原生 LibreOffice 二进制裁剪（体积降至约 1.87 GB）；补齐退役包自动清理并修复同版本远端缓存倒挂误报",
+      "changelogList": [
+        "内置 DSH 核心升级至 @deepseek-ai/dsh@0.2.3-alpha.3：同步供应链哈希与兼容矩阵（上界扩展至 <=0.2.3-alpha.3，最低兼容基线保持 0.2.3-alpha.2）",
+        "默认关闭容器 Chromium 崩溃恢复提示气泡：注入 --hide-crash-restore-bubble，并在浏览器启停时自动清理残留 Singleton* 锁与原子重置异常退出标记",
+        "适配 mini 变体原生 LibreOffice 二进制裁剪：自动裁剪 libreoffice-kit-linux-{x64,arm64}-glibc 二进制目录并保留包外壳，mini 镜像体积降至约 1.87 GB",
+        "补齐 0.2.3-alpha.3 退役包自动清理：存量数据卷升级时自动剥离已移除的 dsh-tool-executor-native、dsh-tool-executor-ptc 与 dsh-tool-office",
+        "修复同工程版本远端缓存倒挂误报：当远端返回同版本但内置 DSH 基线早于本镜像的陈旧元数据时自动跳过并保留本地适配列表"
+      ],
+      "changelogI18n": {
+        "en": [
+          "Upgrade built-in DSH core to @deepseek-ai/dsh@0.2.3-alpha.3 with updated integrity hash and compatibility range (<=0.2.3-alpha.3, minDsh 0.2.3-alpha.2)",
+          "Suppress Chromium 'Restore pages?' crash bubble by default via --hide-crash-restore-bubble, stale Singleton* lock cleanup, and atomic crash-flag sanitization",
+          "Prune native @deepseek-ai/libreoffice-kit-linux-{x64,arm64}-glibc binaries in mini builds while preserving package shells, shrinking mini images to ~1.87 GB",
+          "Clean up retired 0.2.3-alpha.3 bundles (dsh-tool-executor-native, dsh-tool-executor-ptc, dsh-tool-office) automatically when upgrading existing volumes",
+          "Skip stale same-version remote version.json responses with older DSH baselines to prevent false 'unadapted' warnings during CDN propagation"
+        ]
+      }
+    },
     "1.0.1": {
       "version": "1.0.1",
       "releaseDate": "2026-11-28",
@@ -148,9 +165,10 @@
     }
   },
   "compatibility": {
-    "recommendedDsh": "0.2.3-alpha.3",
-    "supportedDshRange": ">=0.1.2-rc.1 <=0.2.3-alpha.3",
+    "recommendedDsh": "0.2.3-alpha.4",
+    "supportedDshRange": ">=0.1.2-rc.1 <=0.2.3-alpha.4",
     "adaptedVersions": [
+      "0.2.3-alpha.4",
       "0.2.3-alpha.3",
       "0.2.3-alpha.2",
       "0.2.2-rc.5",
@@ -204,9 +222,10 @@
   "compatibilityV1": {
     "schema": 1,
     "minDsh": "0.2.3-alpha.2",
-    "recommendedDsh": "0.2.3-alpha.3",
-    "supportedDshRange": ">=0.2.3-alpha.2 <=0.2.3-alpha.3",
+    "recommendedDsh": "0.2.3-alpha.4",
+    "supportedDshRange": ">=0.2.3-alpha.2 <=0.2.3-alpha.4",
     "adaptedVersions": [
+      "0.2.3-alpha.4",
       "0.2.3-alpha.3",
       "0.2.3-alpha.2"
     ],

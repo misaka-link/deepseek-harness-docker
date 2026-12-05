@@ -590,8 +590,10 @@ try {
     }
   });
 
-  await test('dsh-container-helper 源码兼容 0.2.3+ AccountUpdate ({ type, state }) 解包与 40s 超时', () => {
+  await test('dsh-container-helper 源码兼容 0.2.3+ RemoteStreamItem ({ value: { type, state }, accept }) 解包与 40s 超时', () => {
     const helperSrc = fs.readFileSync(path.join(root, 'plugins/dsh-container-helper/client.js'), 'utf8');
+    assert.ok(helperSrc.includes("'value' in rawItem") && !helperSrc.includes('rawItem.ok === true'), 'must unwrap RemoteStreamItem.value without requiring .ok');
+    assert.ok(helperSrc.includes('rawItem.accept()'), 'must acknowledge RemoteStreamItem frames via accept()');
     assert.ok(helperSrc.includes('unwrapped.state'), 'must unwrap AccountUpdate.state');
     assert.ok(helperSrc.includes("state.status === 'signed-out'"), 'must reset signedIn on signed-out event');
     assert.ok(helperSrc.includes('AbortSignal.timeout(40000)'), 'submitCallbackLink must guard against hanging fetch');

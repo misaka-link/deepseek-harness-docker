@@ -29,9 +29,10 @@ console.log('\n=== B. satisfiesRange / matchSemverPattern 复合 AND 区间 ==='
 eq(satisfiesRange('0.2.3-alpha.2', RANGE), true, '0.2.3-alpha.2 IN');
 eq(satisfiesRange('v0.2.3-alpha.2', RANGE), true, 'v0.2.3-alpha.2 IN');
 eq(satisfiesRange('0.2.3-alpha.3', RANGE), true, '0.2.3-alpha.3 IN');
+eq(satisfiesRange('0.2.3-alpha.4', RANGE), true, '0.2.3-alpha.4 IN');
 eq(satisfiesRange('0.2.3-alpha.1', RANGE), false, '0.2.3-alpha.1 OUT（低于下限）');
 eq(satisfiesRange('0.2.2-rc.5', RANGE), false, '0.2.2-rc.5 OUT（低于下限）');
-eq(satisfiesRange('0.2.3-alpha.4', RANGE), false, '0.2.3-alpha.4 OUT（高于当前上界）');
+eq(satisfiesRange('0.2.3-alpha.5', RANGE), false, '0.2.3-alpha.5 OUT（高于当前上界）');
 eq(satisfiesRange('0.3.0', RANGE), false, '0.3.0 OUT');
 eq(satisfiesRange('not-a-version', RANGE), false, '非法版本号 -> false');
 eq(satisfiesRange('', RANGE), false, '空版本 -> false');
@@ -51,9 +52,13 @@ const rFloor = versionService.evaluateTargetVersion('0.2.3-alpha.2');
 eq(rFloor.level, 'success', '0.2.3-alpha.2 -> success');
 eq(rFloor.isAdapted, true, '0.2.3-alpha.2 -> isAdapted=true');
 
-const rLatest = versionService.evaluateTargetVersion('0.2.3-alpha.3');
-eq(rLatest.level, 'success', '0.2.3-alpha.3 -> success');
-eq(rLatest.isAdapted, true, '0.2.3-alpha.3 -> isAdapted=true');
+const rPrev = versionService.evaluateTargetVersion('0.2.3-alpha.3');
+eq(rPrev.level, 'success', '0.2.3-alpha.3 -> success');
+eq(rPrev.isAdapted, true, '0.2.3-alpha.3 -> isAdapted=true');
+
+const rLatest = versionService.evaluateTargetVersion('0.2.3-alpha.4');
+eq(rLatest.level, 'success', '0.2.3-alpha.4 -> success');
+eq(rLatest.isAdapted, true, '0.2.3-alpha.4 -> isAdapted=true');
 
 const rUnadapted = versionService.evaluateTargetVersion('0.2.4');
 eq(rUnadapted.level, 'warning', '0.2.4 -> warning (unadapted)');

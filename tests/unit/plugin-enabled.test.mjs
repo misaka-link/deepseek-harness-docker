@@ -14,7 +14,12 @@ const root = path.resolve(here, '../..');
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-cfg-'));
 const CFG = path.join(TMP, 'gateway.config.json');
+const STATE = path.join(TMP, '.browser-desktop-last-state.json');
 process.env.GATEWAY_CONFIG_FILE = CFG;
+process.env.BROWSER_DESKTOP_STATE_FILE = STATE;
+process.env.BROWSER_DESKTOP_LEGACY_MARKER = path.join(TMP, '.legacy-migrated');
+process.env.BROWSER_DESKTOP_LEGACY_MARKER_FALLBACK = path.join(TMP, '.legacy-migrated-fallback');
+process.env.DSH_DIR = TMP;
 process.env.PROXY_PORT = '9';
 const writeCfg = (desktop) => fs.writeFileSync(CFG, JSON.stringify({ desktop, vncPath: '/vnc' }, null, 2));
 
@@ -64,6 +69,7 @@ try {
   ok(D.state.tools.size === 0 && !D.state.prompt.has('tool:browser_tools'), 'D. 启动时停用态零注册');
 
   fs.rmSync(CFG);
+  try { fs.rmSync(STATE); } catch {}
   const E = makeCtx();
   mod.apply(E.ctx, {});
   ok(E.state.tools.size === 3, 'E. 配置文件缺失按默认启用');

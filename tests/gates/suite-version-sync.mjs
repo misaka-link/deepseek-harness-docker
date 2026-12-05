@@ -407,12 +407,12 @@ console.log('\n=== H. 8 语言 README 版本同步、互链与相对路径完整
 const I18N_READMES = [
   { lang: 'zh', label: '简体中文', rel: 'README.md' },
   { lang: 'en', label: 'English', rel: 'i18n/README.en.md' },
-  { lang: 'ja', label: '日本語', rel: 'i18n/README.ja.md' },
   { lang: 'es', label: 'Español', rel: 'i18n/README.es.md' },
   { lang: 'fr', label: 'Français', rel: 'i18n/README.fr.md' },
   { lang: 'de', label: 'Deutsch', rel: 'i18n/README.de.md' },
   { lang: 'ru', label: 'Русский', rel: 'i18n/README.ru.md' },
-  { lang: 'pt', label: 'Português', rel: 'i18n/README.pt.md' }
+  { lang: 'pt', label: 'Português', rel: 'i18n/README.pt.md' },
+  { lang: 'ja', label: '日本語', rel: 'i18n/README.ja.md' }
 ];
 const supplyDsh = String(versionJson?.supply?.dshVersion ?? '').trim();
 
@@ -452,17 +452,15 @@ for (const item of I18N_READMES) {
     hygieneIssues.push(`${item.rel}: 含 UTF-8 BOM 或零宽空格`);
   }
 
-  // Top language switcher checks
+  // Top language switcher checks (exact order & links)
   const headSlice = raw.split('\n').slice(0, 12).join('\n');
-  if (!headSlice.includes(`**${item.label}**`)) {
-    navIssues.push(`${item.rel}: 顶部未高亮当前语言 **${item.label}**`);
-  }
-  for (const peer of I18N_READMES) {
-    if (peer.lang === item.lang) continue;
+  const expectedNavLine = I18N_READMES.map((peer) => {
+    if (peer.lang === item.lang) return `**${peer.label}**`;
     const expectedHref = path.posix.relative(path.posix.dirname(item.rel), peer.rel);
-    if (!headSlice.includes(`[${peer.label}](${expectedHref})`)) {
-      navIssues.push(`${item.rel}: 缺少指向 ${peer.lang} 的链接 [${peer.label}](${expectedHref})`);
-    }
+    return `[${peer.label}](${expectedHref})`;
+  }).join(' · ');
+  if (!headSlice.includes(expectedNavLine)) {
+    navIssues.push(`${item.rel}: 顶部语言导航顺序或链接不匹配，期望: ${expectedNavLine}`);
   }
 
   // Version, DSH baseline, image tags & 3-release changelog cap
