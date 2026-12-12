@@ -71,6 +71,12 @@ const routes = [
           body.oauthCallbackPublic === '1' ||
           body.oauthCallbackPublic === 'true';
       }
+      if (body.mcpOauthCallbackPublic !== undefined) {
+        patch.mcpOauthCallbackPublic =
+          body.mcpOauthCallbackPublic === true ||
+          body.mcpOauthCallbackPublic === '1' ||
+          body.mcpOauthCallbackPublic === 'true';
+      }
       if (typeof body.publicHost === 'string') {
         patch.publicHost = body.publicHost.trim();
       }
@@ -101,8 +107,11 @@ const routes = [
 
       runtimeConfig.pruneStaleBundles = newPruneMode;
       runtimeConfig.pruneBundlesExtra = newPruneExtra;
-      if (patch.oauthCallbackPublic !== undefined) {
+      if (patch.oauthCallbackPublic !== undefined && runtimeConfig.oauthCallbackPublicSource !== 'env') {
         runtimeConfig.oauthCallbackPublic = patch.oauthCallbackPublic;
+      }
+      if (patch.mcpOauthCallbackPublic !== undefined && runtimeConfig.mcpOauthCallbackPublicSource !== 'env') {
+        runtimeConfig.mcpOauthCallbackPublic = patch.mcpOauthCallbackPublic;
       }
 
       const logSafeCfg = { ...saved.config, authToken: saved.config.authToken ? '******' : '' };

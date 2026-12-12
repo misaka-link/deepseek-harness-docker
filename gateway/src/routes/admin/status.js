@@ -55,6 +55,8 @@ const routes = [
         trustProxy: Boolean(runtimeConfig.trustProxy),
         publicHost: Array.isArray(runtimeConfig.publicHosts) ? runtimeConfig.publicHosts.join(', ') : '',
         oauthCallbackPublic: Boolean(runtimeConfig.oauthCallbackPublic),
+        mcpOauthCallbackPublic: Boolean(runtimeConfig.mcpOauthCallbackPublic),
+        configSource: runtimeConfig.configSource || {},
         autoHealPlugins: dshManager.autoHealEnabled,
         autoHealMaxPerBoot: dshManager.maxAutoHealPerBoot,
         pruneStaleBundles: runtimeConfig.pruneStaleBundles,

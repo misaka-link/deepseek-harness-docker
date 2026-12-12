@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 适配 DSH 上游版本：从 npm 读取 dist.integrity，更新 version.json（含 compatibilityV1）/ Dockerfile / build.sh。
+ * 适配 DSH 上游版本：从 npm 读取 dist.integrity，更新 version.json（含 compatibilityV2）/ Dockerfile / build.sh。
  * 用法：
  *   node tools/adapt-dsh-version.mjs --version 0.2.3-alpha.2 --dry-run
  *   node tools/adapt-dsh-version.mjs --version 0.2.3-alpha.2 --write
@@ -63,15 +63,18 @@ function updateVersionJson(text, v, integrity, distTags) {
   data.supply.dshIntegrity = integrity;
   data.supply.note = '供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件配置为 latest，每次构建拉取最新社区版本。dshVersion ' + v + ' 来源 ' + describeDistTags(distTags) + '。';
 
-  // 更新 v1 兼容矩阵 compatibilityV1，保留冻结的历史 compatibility 块供 0.2.x 存量镜像读取
-  if (data.compatibilityV1 && typeof data.compatibilityV1 === 'object') {
-    const minDsh = data.compatibilityV1.minDsh || '0.2.3-alpha.2';
-    data.compatibilityV1.recommendedDsh = v;
-    data.compatibilityV1.supportedDshRange = `>=${minDsh} <=${v}`;
-    const list = Array.isArray(data.compatibilityV1.adaptedVersions)
-      ? data.compatibilityV1.adaptedVersions.filter((item) => item !== v)
+  // 更新当前活跃兼容矩阵 compatibilityV2（若不存在则回退 compatibilityV1），保留冻结的历史块供旧版容器前向兼容
+  const activeCompat = (data.compatibilityV2 && typeof data.compatibilityV2 === 'object')
+    ? data.compatibilityV2
+    : ((data.compatibilityV1 && typeof data.compatibilityV1 === 'object') ? data.compatibilityV1 : null);
+  if (activeCompat) {
+    const minDsh = activeCompat.minDsh || '0.2.3-alpha.2';
+    activeCompat.recommendedDsh = v;
+    activeCompat.supportedDshRange = `>=${minDsh} <=${v}`;
+    const list = Array.isArray(activeCompat.adaptedVersions)
+      ? activeCompat.adaptedVersions.filter((item) => item !== v)
       : [];
-    data.compatibilityV1.adaptedVersions = [v, ...list];
+    activeCompat.adaptedVersions = [v, ...list];
   }
 
   return JSON.stringify(data, null, 2) + '\n';

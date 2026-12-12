@@ -4,23 +4,26 @@
  *
  * 规则：
  *   - 内置硬下限 ENGINE_FLOOR = '0.2.3-alpha.2'；远端矩阵只能收紧（更高 minDsh），不能放宽。
- *   - 优先读取 version.json 的 compatibilityV1 块；仅在自定义测试夹具不含 compatibilityV1 时回退 compatibility。
+ *   - 优先读取 version.json 的 compatibilityV2 块（v1.0.4+ 含 0.3.0+ 鉴权补丁），回退 compatibilityV1 / compatibility。
  *   - 所有评估结果均返回结构化 kind 与 params，供前端多语言本地化展示，不再依赖中文子串判断。
  */
 
 const { compareSemver, isSemver, matchSemverPattern } = require('../core/semver');
 
 const ENGINE_FLOOR = '0.2.3-alpha.2';
-const BREAKING_CEILING = '0.3.0';
+const BREAKING_CEILING = '0.4.0-0';
+const BREAKING_CEILING_LABEL = '0.4.0';
 
 /**
- * 从元数据中提取 v1 生效的兼容性矩阵，并计算受硬下限约束的 effectiveFloor。
+ * 从元数据中提取当前镜像生效的兼容性矩阵，并计算受硬下限约束的 effectiveFloor。
  */
 function getEffectiveCompat(meta) {
   const m = meta && typeof meta === 'object' ? meta : {};
-  const raw = (m.compatibilityV1 && typeof m.compatibilityV1 === 'object')
-    ? m.compatibilityV1
-    : (m.compatibility && typeof m.compatibility === 'object' ? m.compatibility : {});
+  const raw = (m.compatibilityV2 && typeof m.compatibilityV2 === 'object')
+    ? m.compatibilityV2
+    : ((m.compatibilityV1 && typeof m.compatibilityV1 === 'object')
+      ? m.compatibilityV1
+      : (m.compatibility && typeof m.compatibility === 'object' ? m.compatibility : {}));
 
   let effectiveFloor = ENGINE_FLOOR;
   if (isSemver(raw.minDsh) && compareSemver(raw.minDsh, ENGINE_FLOOR) > 0) {
@@ -40,7 +43,7 @@ function getEffectiveCompat(meta) {
   const rules = Array.isArray(raw.rules) ? raw.rules : [];
 
   return {
-    schema: raw.schema || 1,
+    schema: raw.schema || 2,
     minDsh: effectiveFloor,
     recommendedDsh,
     supportedDshRange: raw.supportedDshRange || `>=${effectiveFloor} <=${recommendedDsh}`,
@@ -117,7 +120,7 @@ function evaluateTargetVersion(targetVersion, meta = null) {
         action,
         title: rule.title || (kind === 'breaking-major' ? '底层协议重大重构 · 不再兼容在线切换' : '版本兼容性提示'),
         message: rule.message || (kind === 'breaking-major'
-          ? `目标版本 v${ver} 已跨入破坏性大版本（>=${BREAKING_CEILING}），请更新容器镜像重新部署。`
+          ? `目标版本 v${ver} 已跨入破坏性大版本（>=${BREAKING_CEILING_LABEL}），请更新容器镜像重新部署。`
           : ''),
         params: { version: ver, floor },
         isAdapted
@@ -125,14 +128,14 @@ function evaluateTargetVersion(targetVersion, meta = null) {
     }
   }
 
-  // 3) 内置 >=0.3.0 破坏性大版本防线（即使远端规则缺失也拦截）
+  // 3) 内置 >=0.4.0-0 破坏性大版本防线（即使远端规则缺失也拦截）
   if (compareSemver(ver, BREAKING_CEILING) >= 0) {
     return {
       level: 'danger',
       kind: 'breaking-major',
       action: 'force-docker-pull',
       title: '底层协议重大重构 · 不再兼容在线切换',
-      message: `目标版本 v${ver} 已跨入官方下一轮破坏性重构（${BREAKING_CEILING} 及以上），切勿在线强制切换，请拉取最新 Docker 镜像重新部署。`,
+      message: `目标版本 v${ver} 已跨入官方下一轮破坏性重构（${BREAKING_CEILING_LABEL} 及以上），切勿在线强制切换，请拉取最新 Docker 镜像重新部署。`,
       params: { version: ver, floor },
       isAdapted: false
     };
@@ -151,7 +154,7 @@ function evaluateTargetVersion(targetVersion, meta = null) {
     };
   }
 
-  // 5) 介于 [floor, 0.3.0) 之间的未收录版本
+  // 5) 介于 [floor, 0.4.0-0) 之间的未收录版本
   return {
     level: 'warning',
     kind: 'unadapted',
@@ -166,6 +169,7 @@ function evaluateTargetVersion(targetVersion, meta = null) {
 module.exports = {
   ENGINE_FLOOR,
   BREAKING_CEILING,
+  BREAKING_CEILING_LABEL,
   getEffectiveCompat,
   evaluateTargetVersion
 };

@@ -12,6 +12,7 @@
 
 const { spawnSync } = require('child_process');
 const gatewayConfig = require('../../config/gateway-config');
+const { getEffectiveCompat } = require('../../dsh/compat-policy');
 const { AppError, translateServerMessage } = require('../../i18n/errors');
 const { negotiateLocale } = require('../../i18n/negotiate');
 const { readJsonBody } = require('../../http/body');
@@ -60,7 +61,7 @@ const routes = [
         }
       }
       data.isRemoteMeta = versionService.isUsingRemoteMeta();
-      data.compatibility = meta.compatibilityV1 || meta.compatibility || {};
+      data.compatibility = getEffectiveCompat(meta);
       return sendJson(res, 200, data);
     }
   },

@@ -35,6 +35,8 @@ const { handlePublicAuthRoutes } = require('./routes/public-auth');
 const { handleInternalDesktop } = require('./routes/internal-desktop');
 const {
   ACCOUNT_CALLBACK_PATH,
+  MCP_CALLBACK_PATH_RE,
+  hasValidMcpOAuthCallbackQuery,
   handleAccountCallbackRoute,
   handleAccountClientVersion,
   handleAccountStatus
@@ -242,15 +244,21 @@ function createApp(deps = {}) {
       return handleAccountCallbackRoute(req, res, routeCtx);
     }
 
-    // 7. Public proxy passthrough paths (/manifest.webmanifest, and opt-in GET /oauth/callback?code=...&state=...)
+    // 7. Public proxy passthrough paths (/manifest.webmanifest, opt-in GET /oauth/callback, and opt-in GET /mcp/oauth/callback/<sha256>)
     const isOptInOAuthCallback =
       pathname === '/oauth/callback' &&
       Boolean(runtimeConfig.oauthCallbackPublic) &&
       req.method === 'GET' &&
       hasValidOAuthCallbackQuery(parsedUrl.searchParams);
+    const isOptInMcpOAuthCallback =
+      MCP_CALLBACK_PATH_RE.test(pathname) &&
+      Boolean(runtimeConfig.mcpOauthCallbackPublic) &&
+      req.method === 'GET' &&
+      hasValidMcpOAuthCallbackQuery(parsedUrl.searchParams);
     if (
       (PUBLIC_PROXY_PATHS.has(pathname) && (req.method === 'GET' || req.method === 'HEAD')) ||
-      isOptInOAuthCallback
+      isOptInOAuthCallback ||
+      isOptInMcpOAuthCallback
     ) {
       await dshProxy.alignHeaders(req, { publicPassthrough: true });
       return dshProxy.web(req, res);
@@ -266,7 +274,7 @@ function createApp(deps = {}) {
 
     // 9. Authenticated account & stable desktop APIs
     if (pathname === '/__api/account/client-version' && req.method === 'GET') {
-      return handleAccountClientVersion(req, res);
+      return handleAccountClientVersion(req, res, routeCtx);
     }
     if (pathname === '/__api/account/status' && req.method === 'GET') {
       return handleAccountStatus(req, res);

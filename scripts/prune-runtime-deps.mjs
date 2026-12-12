@@ -259,6 +259,21 @@ function pruneDirectory(currentDir) {
         continue;
       }
 
+      // 规则 E: dsh-cua-windows/native（WSL2 预编译 Windows .exe/.dll/.pdb，Linux 容器不使用）
+      if (currentDirName === 'dsh-cua-windows' && dirName === 'native') {
+        try {
+          const sz = getDirSizeBytes(fullPath);
+          totalFreedBytes += sz;
+          deletedDirsCount++;
+          if (!dryRun) {
+            fs.rmSync(fullPath, { recursive: true, force: true });
+          }
+        } catch (e) {
+          console.warn(`[prune-runtime-deps] 警告: 删除 dsh-cua-windows 原生目录失败 ${fullPath}:`, e.message);
+        }
+        continue;
+      }
+
       // 常规目录，递归继续处理
       pruneDirectory(fullPath);
 

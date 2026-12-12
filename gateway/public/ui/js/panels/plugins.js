@@ -5,7 +5,7 @@
  */
 
 import { h, clear, richText } from '../lib/dom.js';
-import { t, getLocaleTag } from '../lib/i18n.js';
+import { t, getLocale, getLocaleTag } from '../lib/i18n.js';
 import { apiJson } from '../lib/api.js';
 import { formatDateTime } from '../lib/format.js';
 import { createNotice, createStateDot, createTag } from '../components/pill.js';
@@ -22,6 +22,7 @@ const CATEGORIES = [
   { id: 'all', key: 'catAll' },
   { id: 'core', key: 'catCore' },
   { id: 'builtin', key: 'catBuiltin' },
+  { id: 'official', key: 'catOfficial' },
   { id: 'community', key: 'catCommunity' },
   { id: 'uninstalled', key: 'catUninstalled' }
 ];
@@ -32,8 +33,18 @@ function matchCategory(plugin, cat) {
   if (plugin.isUninstalled) return false;
   if (cat === 'core') return Boolean(plugin.isCore);
   if (cat === 'builtin') return Boolean(plugin.isCustom && !plugin.isCore);
-  if (cat === 'community') return !plugin.isCore && !plugin.isCustom;
+  if (cat === 'official') return Boolean(plugin.isOfficialOptional);
+  if (cat === 'community') return !plugin.isCore && !plugin.isCustom && !plugin.isOfficialOptional;
   return true;
+}
+
+function resolvePluginLocalized(p) {
+  const loc = getLocale();
+  const entry = (p && p.i18n && (p.i18n[loc] || p.i18n.en || p.i18n.zh)) || null;
+  return {
+    title: (entry && entry.title) || (p && p.title) || '',
+    description: (entry && entry.description) || (p && p.description) || ''
+  };
 }
 
 function fmtVersion(v) {
@@ -109,7 +120,14 @@ export function renderPluginsPanel(container, ctx) {
     const isUnsupported = isMini && p.name === BROWSER_PLUGIN;
     const isAutoIsolated = isolatedSet.has(p.name);
 
-    const typeText = p.isCore ? t('plugins', 'typeCore') : p.isCustom ? t('plugins', 'typeBuiltin') : t('plugins', 'typeCommunity');
+    const typeText = p.isCore
+      ? t('plugins', 'typeCore')
+      : p.isCustom
+        ? t('plugins', 'typeBuiltin')
+        : p.isOfficialOptional
+          ? t('plugins', 'typeOfficial')
+          : t('plugins', 'typeCommunity');
+    const localized = resolvePluginLocalized(p);
 
     let statusNode;
     if (isUnsupported) {
@@ -145,7 +163,7 @@ export function renderPluginsPanel(container, ctx) {
       actionNode = h(
         'div',
         { className: 'list-actions-inline' },
-        !p.isCustom
+        !p.isCustom && !p.isOfficialOptional
           ? button({
             size: 'sm',
             variant: 'ghost',
@@ -165,12 +183,19 @@ export function renderPluginsPanel(container, ctx) {
       { className: `list-row${p.isUninstalled ? ' is-muted' : ''}` },
       h('div', { className: 'list-main' },
         h('div', { className: 'list-title' },
-          h('span', { className: 'list-name' }, p.name),
+          h('span', { className: 'list-name' }, localized.title ? `${localized.title} (${p.name})` : p.name),
           h('span', { className: 'list-version mono' }, fmtVersion(p.version)),
-          createTag({ tone: p.isCore ? 'neutral' : 'outline', text: typeText })
+          createTag({ tone: p.isCore ? 'neutral' : 'outline', text: typeText }),
+          p.hiddenInDshUi
+            ? createTag({
+              tone: 'outline',
+              text: t('plugins', 'tagHiddenInDsh'),
+              title: t('plugins', 'tagHiddenInDshTooltip')
+            })
+            : null
         ),
         h('div', { className: 'list-desc' },
-          p.description || t('plugins', 'noDesc'),
+          localized.description || t('plugins', 'noDesc'),
           isUnsupported ? h('span', { className: 'text-danger' }, ` ${t('plugins', 'unsupportedDescSuffix')}`) : null
         )
       ),
@@ -185,7 +210,13 @@ export function renderPluginsPanel(container, ctx) {
     const curList = list.filter((p) => {
       if (!matchCategory(p, ctx.state.pluginCategory || 'all')) return false;
       if (!q) return true;
-      return String(p.name || '').toLowerCase().includes(q) || String(p.description || '').toLowerCase().includes(q);
+      const loc = resolvePluginLocalized(p);
+      return (
+        String(p.name || '').toLowerCase().includes(q) ||
+        String(p.description || '').toLowerCase().includes(q) ||
+        String(loc.title || '').toLowerCase().includes(q) ||
+        String(loc.description || '').toLowerCase().includes(q)
+      );
     });
     if (!plugins) {
       listEl.appendChild(emptyState(t('common', 'loading')));

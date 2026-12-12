@@ -17,7 +17,7 @@ const ok = (cond, msg) => { if (cond) { console.log('   ✔ ' + msg); pass++; } 
 const eq = (actual, expected, msg) => ok(actual === expected, `${msg} (期望 ${expected}，实际 ${actual})`);
 
 const metaJson = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8'));
-const RANGE = metaJson.compatibilityV1.supportedDshRange;
+const RANGE = (metaJson.compatibilityV2 || metaJson.compatibilityV1).supportedDshRange;
 const versionService = require(path.join(root, 'gateway/src/dsh/version-service.js'));
 const { parseSemver, isSemver, compareSemver, matchSemverPattern, satisfiesRange } = versionService;
 
@@ -30,10 +30,12 @@ eq(satisfiesRange('0.2.3-alpha.2', RANGE), true, '0.2.3-alpha.2 IN');
 eq(satisfiesRange('v0.2.3-alpha.2', RANGE), true, 'v0.2.3-alpha.2 IN');
 eq(satisfiesRange('0.2.3-alpha.3', RANGE), true, '0.2.3-alpha.3 IN');
 eq(satisfiesRange('0.2.3-alpha.4', RANGE), true, '0.2.3-alpha.4 IN');
+eq(satisfiesRange('0.3.0-rc.1', RANGE), true, '0.3.0-rc.1 IN');
 eq(satisfiesRange('0.2.3-alpha.1', RANGE), false, '0.2.3-alpha.1 OUT（低于下限）');
 eq(satisfiesRange('0.2.2-rc.5', RANGE), false, '0.2.2-rc.5 OUT（低于下限）');
-eq(satisfiesRange('0.2.3-alpha.5', RANGE), false, '0.2.3-alpha.5 OUT（高于当前上界）');
-eq(satisfiesRange('0.3.0', RANGE), false, '0.3.0 OUT');
+eq(satisfiesRange('0.3.0-rc.2', RANGE), false, '0.3.0-rc.2 OUT（高于当前上界）');
+eq(satisfiesRange('0.3.0', RANGE), false, '0.3.0 OUT（高于当前上界）');
+eq(satisfiesRange('0.4.0', RANGE), false, '0.4.0 OUT');
 eq(satisfiesRange('not-a-version', RANGE), false, '非法版本号 -> false');
 eq(satisfiesRange('', RANGE), false, '空版本 -> false');
 
@@ -52,17 +54,17 @@ const rFloor = versionService.evaluateTargetVersion('0.2.3-alpha.2');
 eq(rFloor.level, 'success', '0.2.3-alpha.2 -> success');
 eq(rFloor.isAdapted, true, '0.2.3-alpha.2 -> isAdapted=true');
 
-const rPrev = versionService.evaluateTargetVersion('0.2.3-alpha.3');
-eq(rPrev.level, 'success', '0.2.3-alpha.3 -> success');
-eq(rPrev.isAdapted, true, '0.2.3-alpha.3 -> isAdapted=true');
+const rPrev = versionService.evaluateTargetVersion('0.2.3-alpha.4');
+eq(rPrev.level, 'success', '0.2.3-alpha.4 -> success');
+eq(rPrev.isAdapted, true, '0.2.3-alpha.4 -> isAdapted=true');
 
-const rLatest = versionService.evaluateTargetVersion('0.2.3-alpha.4');
-eq(rLatest.level, 'success', '0.2.3-alpha.4 -> success');
-eq(rLatest.isAdapted, true, '0.2.3-alpha.4 -> isAdapted=true');
+const rLatest = versionService.evaluateTargetVersion('0.3.0-rc.1');
+eq(rLatest.level, 'success', '0.3.0-rc.1 -> success');
+eq(rLatest.isAdapted, true, '0.3.0-rc.1 -> isAdapted=true');
 
-const rUnadapted = versionService.evaluateTargetVersion('0.2.4');
-eq(rUnadapted.level, 'warning', '0.2.4 -> warning (unadapted)');
-eq(rUnadapted.kind, 'unadapted', '0.2.4 -> kind=unadapted');
+const rUnadapted = versionService.evaluateTargetVersion('0.3.0');
+eq(rUnadapted.level, 'warning', '0.3.0 -> warning (unadapted)');
+eq(rUnadapted.kind, 'unadapted', '0.3.0 -> kind=unadapted');
 
 for (const oldVer of ['0.2.3-alpha.1', '0.2.2-rc.5', '0.2.1-rc.2', '0.1.7-rc.2', '0.1.4']) {
   const rOld = versionService.evaluateTargetVersion(oldVer);
@@ -70,9 +72,11 @@ for (const oldVer of ['0.2.3-alpha.1', '0.2.2-rc.5', '0.2.1-rc.2', '0.1.7-rc.2',
   eq(rOld.kind, 'engine-unsupported', `${oldVer} -> kind=engine-unsupported`);
 }
 
-const rBreak = versionService.evaluateTargetVersion('0.3.0');
-eq(rBreak.level, 'danger', '0.3.0 -> danger');
-eq(rBreak.action, 'force-docker-pull', '0.3.0 -> force-docker-pull');
+for (const breakVer of ['0.4.0-alpha.1', '0.4.0-rc.1', '0.4.0']) {
+  const rBreak = versionService.evaluateTargetVersion(breakVer);
+  eq(rBreak.level, 'danger', `${breakVer} -> danger`);
+  eq(rBreak.action, 'force-docker-pull', `${breakVer} -> force-docker-pull`);
+}
 
 console.log(`\n[version-range-fix] pass=${pass} fail=${fail}`);
 process.exit(fail === 0 ? 0 : 1);

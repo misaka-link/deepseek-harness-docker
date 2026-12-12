@@ -81,6 +81,19 @@ try {
         .every((n) => KNOWN_REMOVED_BUNDLES.includes(n)),
       'A4. 0.2.3-alpha.3 退役/更名包均在已知下线清单中'
     );
+    ok(
+      [
+        '@deepseek-ai/dsh-client-ui-environment',
+        '@deepseek-ai/dsh-environment',
+        '@deepseek-ai/dsh-environment-ssh',
+        '@deepseek-ai/dsh-environment-ssh-config',
+        '@deepseek-ai/dsh-tool-environment',
+        '@deepseek-ai/dsh-fs-env',
+        '@deepseek-ai/dsh-client-ui-rewind',
+        '@deepseek-ai/dsh-personalized-recommendations'
+      ].every((n) => KNOWN_REMOVED_BUNDLES.includes(n)),
+      'A5. 0.3.0-rc.1 退役/更名包均在已知下线清单中'
+    );
   }
 
   // B/C/D. 幂等、受保护核心、模式与 extra 列表

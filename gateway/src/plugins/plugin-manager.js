@@ -34,6 +34,136 @@ const CORE_PACKAGES = new Set([
   '@deepseek-ai/dsh-web-app'
 ]);
 
+const SUPPORTED_UI_LOCALES = ['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt'];
+const NON_WEB_OFFICIAL_BUNDLES = new Set([
+  '@deepseek-ai/dsh-cua-mcp'
+]);
+
+function resolveDshCoreScopeDirs() {
+  const candidates = [];
+  if (process.env.DSH_TEST_CORE_PARENT) {
+    candidates.push(
+      path.join(process.env.DSH_TEST_CORE_PARENT, 'dsh', 'node_modules', '@deepseek-ai'),
+      path.join(process.env.DSH_TEST_CORE_PARENT, '@deepseek-ai')
+    );
+  } else {
+    const installDir = process.env.DSH_INSTALL_DIR || '/usr/local';
+    candidates.push(
+      path.join(installDir, 'lib', 'node_modules', '@deepseek-ai', 'dsh', 'node_modules', '@deepseek-ai'),
+      path.join(installDir, 'lib', 'node_modules', '@deepseek-ai'),
+      '/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai',
+      '/usr/local/lib/node_modules/@deepseek-ai'
+    );
+  }
+  return [...new Set(candidates)].filter((dir) => {
+    try {
+      return fs.existsSync(dir);
+    } catch {
+      return false;
+    }
+  });
+}
+
+function extractConstPackageList(src, constName) {
+  const re = new RegExp(`const\\s+${constName}\\s*=\\s*(?:new\\s+Set\\()?\\[([\\s\\S]*?)\\]`);
+  const m = src.match(re);
+  if (!m) return [];
+  return [...m[1].matchAll(/["'](@deepseek-ai\/[a-z0-9_.-]+)["']/gi)].map((x) => x[1]);
+}
+
+function readOfficialBundleI18n(bundleDir, fallbackDesc = '') {
+  const localeDir = path.join(bundleDir, 'locale');
+  const i18n = {};
+  if (fs.existsSync(localeDir)) {
+    for (const lang of SUPPORTED_UI_LOCALES) {
+      const f = path.join(localeDir, `${lang}.json`);
+      if (!fs.existsSync(f)) continue;
+      try {
+        const raw = JSON.parse(fs.readFileSync(f, 'utf8'));
+        const meta = raw && typeof raw.meta === 'object' ? raw.meta : raw;
+        const title = typeof meta?.title === 'string' ? meta.title.trim() : '';
+        const description = typeof meta?.description === 'string' ? meta.description.trim() : '';
+        if (title || description) {
+          i18n[lang] = { title, description: description || fallbackDesc };
+        }
+      } catch {}
+    }
+  }
+  return i18n;
+}
+
+function discoverOfficialOptionalBundles(preferredLocale = 'zh') {
+  const supported = new Map();
+  const unsupported = new Set();
+  const scopeDirs = resolveDshCoreScopeDirs();
+  if (scopeDirs.length === 0) return { supported, unsupported };
+
+  const scopeDir = scopeDirs[0];
+  const catalogFile = path.join(scopeDir, 'dsh-official-bundles', 'lib', 'index.js');
+  if (!fs.existsSync(catalogFile)) return { supported, unsupported };
+
+  let src = '';
+  try {
+    src = fs.readFileSync(catalogFile, 'utf8');
+  } catch {
+    return { supported, unsupported };
+  }
+
+  const optionalList = extractConstPackageList(src, 'OPTIONAL_BUNDLES');
+  const hiddenSet = new Set(extractConstPackageList(src, 'HIDDEN_BUNDLES'));
+  const desktopOnlySet = new Set(extractConstPackageList(src, 'DESKTOP_ONLY_BUNDLES'));
+  const retiredSet = new Set(extractConstPackageList(src, 'RETIRED_BUNDLES'));
+  for (const retiredName of retiredSet) {
+    if (!CORE_PACKAGES.has(retiredName)) unsupported.add(retiredName);
+  }
+
+  const lang = SUPPORTED_UI_LOCALES.includes(preferredLocale) ? preferredLocale : 'zh';
+
+  for (const name of optionalList) {
+    if (CORE_PACKAGES.has(name) || retiredSet.has(name)) continue;
+    const shortName = name.split('/')[1];
+    if (!shortName) continue;
+    const bundleDir = path.join(scopeDir, shortName);
+    const pkgFile = path.join(bundleDir, 'package.json');
+    if (!fs.existsSync(pkgFile)) continue;
+
+    let pkg;
+    try {
+      pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'));
+    } catch {
+      continue;
+    }
+    const bundleCfg = pkg?.dsh?.bundle;
+    if (!bundleCfg || typeof bundleCfg !== 'object' || !bundleCfg.patch) continue;
+
+    const platforms = Array.isArray(bundleCfg.platforms) ? bundleCfg.platforms : null;
+    if (
+      NON_WEB_OFFICIAL_BUNDLES.has(name) ||
+      desktopOnlySet.has(name) ||
+      (platforms && !platforms.includes(process.platform))
+    ) {
+      unsupported.add(name);
+      continue;
+    }
+
+    const hiddenInDshUi = Boolean(hiddenSet.has(name) || bundleCfg.listedByDefault === false);
+    const fallbackDesc = PLUGIN_DESCRIPTIONS_ZH[name] || pkg.description || '';
+    const i18n = readOfficialBundleI18n(bundleDir, fallbackDesc);
+    const picked = i18n[lang] || i18n.zh || i18n.en || null;
+
+    supported.set(name, {
+      name,
+      version: pkg.version || 'bundled',
+      title: picked?.title || '',
+      description: picked?.description || fallbackDesc || '暂无功能描述',
+      i18n,
+      hiddenInDshUi
+    });
+  }
+
+  return { supported, unsupported };
+}
+
 const PLUGIN_DESCRIPTIONS_ZH = {
   '@deepseek-ai/dsh-base': 'DeepSeek Harness 核心基础运行环境与智能体执行框架',
   '@deepseek-ai/dsh-web-app': 'DeepSeek Harness 官方 Web 图形交互客户端',
@@ -118,7 +248,7 @@ function cleanPatchForPluginLocked(profileDir, patchPath, pluginName) {
     let changed = false;
     const removedIds = [];
 
-    if (pluginName.includes('worktree')) {
+    if (!pluginName.startsWith('@deepseek-ai/') && pluginName.includes('worktree')) {
       const r = removePatchEntries(content, (block) => /\bid:\s*ui-workspace\b/.test(block));
       if (r.removed > 0) { content = r.text; changed = true; removedIds.push(...r.removedIds); }
     }
@@ -153,7 +283,9 @@ async function cleanPatchForPlugin(pluginName) {
   );
 }
 
-function getPlugins() {
+function getPlugins(opts = {}) {
+  const preferredLocale = typeof opts?.locale === 'string' && opts.locale ? opts.locale : 'zh';
+  const officialCatalog = discoverOfficialOptionalBundles(preferredLocale);
   const { pkgPath, modDir } = getProfilePaths();
   const pkg = readPackageJson(pkgPath);
   const dependencies = pkg.dependencies || {};
@@ -169,12 +301,17 @@ function getPlugins() {
   const registeredNames = new Set([...Object.keys(dependencies), ...bundles]);
 
   for (const name of registeredNames) {
+    if (officialCatalog.unsupported.has(name)) continue;
+    const officialMeta = officialCatalog.supported.get(name);
     const isCore = CORE_PACKAGES.has(name);
     const isCustom = name.startsWith('@dsh-custom/') || name.startsWith('@dsh-external/');
-    const isEnabled = !disabledSet.has(name) && bundles.includes(name);
+    const isOfficialOptional = Boolean(officialMeta);
+    const isEnabled = isOfficialOptional
+      ? bundles.includes(name)
+      : (!disabledSet.has(name) && bundles.includes(name));
 
-    let version = dependencies[name] || '系统核心';
-    let description = PLUGIN_DESCRIPTIONS_ZH[name] || '';
+    let version = officialMeta?.version || dependencies[name] || '系统核心';
+    let description = officialMeta?.description || PLUGIN_DESCRIPTIONS_ZH[name] || '';
 
     let targetPkgPath = path.join(modDir, name, 'package.json');
     if (!fs.existsSync(targetPkgPath) && dependencies[name] && dependencies[name].startsWith('link:')) {
@@ -192,14 +329,18 @@ function getPlugins() {
 
     foundMap.set(name, {
       name,
+      ...(officialMeta?.title ? { title: officialMeta.title } : {}),
+      ...(officialMeta?.i18n ? { i18n: officialMeta.i18n } : {}),
       version,
       description: description || '暂无功能描述',
       enabled: isEnabled,
       isUninstalled: false,
       isCore,
       isCustom,
-      type: isCore ? 'core' : (isCustom ? 'builtin' : 'community'),
-      source: dependencies[name] || 'bundled'
+      isOfficialOptional,
+      hiddenInDshUi: Boolean(officialMeta?.hiddenInDshUi),
+      type: isCore ? 'core' : (isCustom ? 'builtin' : (isOfficialOptional ? 'official' : 'community')),
+      source: isOfficialOptional ? 'dsh-official' : (dependencies[name] || 'bundled')
     });
   }
 
@@ -253,7 +394,30 @@ function getPlugins() {
     } catch {}
   }
 
+  for (const [officialName, meta] of officialCatalog.supported.entries()) {
+    if (!foundMap.has(officialName)) {
+      foundMap.set(officialName, {
+        name: officialName,
+        ...(meta.title ? { title: meta.title } : {}),
+        ...(meta.i18n ? { i18n: meta.i18n } : {}),
+        version: meta.version,
+        description: meta.description,
+        enabled: false,
+        isUninstalled: false,
+        isCore: false,
+        isCustom: false,
+        isOfficialOptional: true,
+        hiddenInDshUi: Boolean(meta.hiddenInDshUi),
+        type: 'official',
+        source: 'dsh-official'
+      });
+    }
+  }
+
   for (const uninstalledName of uninstalledSet) {
+    if (officialCatalog.supported.has(uninstalledName) || officialCatalog.unsupported.has(uninstalledName)) {
+      continue;
+    }
     if (!foundMap.has(uninstalledName)) {
       const globalPkgPath = path.join(getMarketPluginRoot(), uninstalledName, 'package.json');
       let version = '内置镜像';
@@ -289,6 +453,12 @@ function getPlugins() {
     if (!a.isCore && b.isCore) return 1;
     if (a.isUninstalled !== b.isUninstalled) return a.isUninstalled ? 1 : -1;
     if (a.enabled !== b.enabled) return a.enabled ? -1 : 1;
+    if (Boolean(a.isOfficialOptional) !== Boolean(b.isOfficialOptional)) {
+      return a.isOfficialOptional ? 1 : -1;
+    }
+    if (a.isOfficialOptional && b.isOfficialOptional && Boolean(a.hiddenInDshUi) !== Boolean(b.hiddenInDshUi)) {
+      return a.hiddenInDshUi ? -1 : 1;
+    }
     return a.name.localeCompare(b.name);
   });
 
@@ -318,6 +488,16 @@ async function togglePlugin(name, enable) {
     err.errorCode = 'PLUGIN_CORE_PROTECTED';
     err.params = { name };
     throw err;
+  }
+  if (enable) {
+    const officialCatalog = discoverOfficialOptionalBundles();
+    if (officialCatalog.unsupported.has(name)) {
+      const err = new Error('当前 Linux Web 容器环境不支持启用该官方平台专属拓展: ' + name);
+      err.errorCode = 'CAPABILITY_UNAVAILABLE';
+      err.code = 'CAPABILITY_UNAVAILABLE';
+      err.params = { capability: name };
+      throw err;
+    }
   }
 
   const { profileDir, pkgPath, patchPath } = getProfilePaths();
@@ -371,8 +551,9 @@ async function uninstallPlugin(name) {
     err.errorCode = 'PLUGIN_NAME_REQUIRED';
     throw err;
   }
-  if (CORE_PACKAGES.has(name)) {
-    const err = new Error('系统核心组件 (' + name + ') 不允许卸载');
+  const officialCatalog = discoverOfficialOptionalBundles();
+  if (CORE_PACKAGES.has(name) || officialCatalog.supported.has(name) || officialCatalog.unsupported.has(name)) {
+    const err = new Error('系统核心或官方内置可选组件 (' + name + ') 不允许卸载');
     err.errorCode = 'PLUGIN_CORE_PROTECTED';
     err.params = { name };
     throw err;
@@ -453,6 +634,24 @@ async function installPlugin(name) {
     err.code = 'CAPABILITY_UNAVAILABLE';
     throw err;
   }
+  if (CORE_PACKAGES.has(name)) {
+    const err = new Error('系统核心组件 (' + name + ') 已内置启用，无需重复安装');
+    err.errorCode = 'PLUGIN_CORE_PROTECTED';
+    err.params = { name };
+    throw err;
+  }
+  const officialCatalog = discoverOfficialOptionalBundles();
+  if (officialCatalog.unsupported.has(name)) {
+    const err = new Error('当前 Linux Web 容器环境不支持安装或启用该官方拓展: ' + name);
+    err.errorCode = 'CAPABILITY_UNAVAILABLE';
+    err.code = 'CAPABILITY_UNAVAILABLE';
+    err.params = { capability: name };
+    throw err;
+  }
+  if (officialCatalog.supported.has(name)) {
+    const toggled = await togglePlugin(name, true);
+    return { ok: true, name: toggled.name, installed: true, enabled: true };
+  }
 
   const { profileDir, pkgPath, modDir } = getProfilePaths();
 
@@ -524,6 +723,7 @@ async function installPlugin(name) {
 
 module.exports = {
   getPlugins,
+  discoverOfficialOptionalBundles,
   togglePlugin,
   uninstallPlugin,
   installPlugin,

@@ -56,6 +56,37 @@ function needsPnpmInstall(webProfileDir) {
   return false;
 }
 
+function relocateSqliteSegmentMarkers(stagedDsh, targetDshDir) {
+  const segmentsDir = path.join(stagedDsh, 'sessions', '.segments');
+  if (!fs.existsSync(segmentsDir)) return 0;
+  const expectedDbPath = path.join(path.resolve(targetDshDir), 'sessions', '.segments', 'sessions.sqlite');
+  let relocated = 0;
+  try {
+    for (const entry of fs.readdirSync(segmentsDir)) {
+      if (!entry.endsWith('.json') || entry.includes('.unreadable-')) continue;
+      const markerPath = path.join(segmentsDir, entry);
+      try {
+        const stat = fs.lstatSync(markerPath);
+        if (!stat.isFile()) continue;
+        const parsed = JSON.parse(fs.readFileSync(markerPath, 'utf8'));
+        if (
+          parsed &&
+          typeof parsed === 'object' &&
+          typeof parsed.database === 'string' &&
+          /[/\\]sessions[/\\]\.segments[/\\]sessions\.sqlite$/.test(parsed.database) &&
+          parsed.database !== expectedDbPath
+        ) {
+          parsed.database = expectedDbPath;
+          fs.writeFileSync(markerPath, JSON.stringify(parsed) + '\n', { mode: 0o600 });
+          try { fs.chmodSync(markerPath, 0o600); } catch {}
+          relocated++;
+        }
+      } catch {}
+    }
+  } catch {}
+  return relocated;
+}
+
 function resolveScriptPath(rel) {
   const candidates = [
     path.join('/app/scripts', rel),
@@ -317,11 +348,15 @@ async function restoreBackup(filename, dshManager, opts = {}) {
       writePluginState(stagedStatePath, mergedState);
     }
 
-    // 3.3 自动修复老快照逃出归档根的相对软链 + 重定位跨 DSH_HOME 的绝对软链
+    // 3.3 自动修复老快照逃出归档根的相对软链 + 重定位跨 DSH_HOME 的绝对软链与 SQLite 会话路由标记
     const linkRepair = repairEscapingRelativeLinks(stagedDsh);
     if (linkRepair.repaired > 0) {
       console.log(`[backup-service] 已自动修复软链 ${linkRepair.repaired} 条（重定位 ${linkRepair.relocated} 条，保持原样 ${linkRepair.kept} 条）`);
       for (const s of linkRepair.samples) console.log(`[backup-service]   · ${s}`);
+    }
+    const relocatedSqliteMarkers = relocateSqliteSegmentMarkers(stagedDsh, dshDir);
+    if (relocatedSqliteMarkers > 0) {
+      console.log(`[backup-service] 已自动重定位跨 DSH_HOME SQLite 会话标记 ${relocatedSqliteMarkers} 条`);
     }
 
     stagedItems = listAllRelPaths(stagedDsh);
@@ -436,5 +471,6 @@ module.exports = {
   KEEP_LIVE_FILES,
   SENSITIVE_MODE_600_FILES,
   needsPnpmInstall,
+  relocateSqliteSegmentMarkers,
   restoreBackup
 };

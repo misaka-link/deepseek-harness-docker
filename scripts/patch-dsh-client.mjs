@@ -136,7 +136,7 @@ function readCompatRange() {
     try {
       if (!fs.existsSync(p)) continue;
       const meta = JSON.parse(fs.readFileSync(p, 'utf8'));
-      const range = meta?.compatibilityV1?.supportedDshRange || meta?.compatibility?.supportedDshRange;
+      const range = meta?.compatibilityV2?.supportedDshRange || meta?.compatibilityV1?.supportedDshRange || meta?.compatibility?.supportedDshRange;
       if (range) return { range, source: p };
     } catch {}
   }
@@ -153,10 +153,48 @@ function logVersionBanner() {
   } catch {}
 }
 
-// ── 0.2.3+ 载体与签名定义 ─────────────────────────────────────────────────────
-const AUTH_MARK = '/* dsh-patch: auth-bypass-all */ return true;';
+// ── 0.2.3+ / 0.3.0+ 载体与签名定义 ───────────────────────────────────────────
+const AUTH_MARK = '/* dsh-patch: auth-bypass-all */';
 const AUTH_BYPASS_TARGETS = ['dsh-host-authentication-token/lib/index.js'];
-const AUTH_BYPASS_SIGNATURES = ['isAuthenticated(request, secure = false) {'];
+const AUTH_BYPASS_GENERATIONS = [
+  {
+    id: '0.2.3',
+    sig: 'isAuthenticated(request, secure = false) {',
+    lineRe: /^[ \t]*isAuthenticated\(/,
+    apply(cContent, hit) {
+      return cContent.slice(0, hit.at + hit.sig.length)
+        + '\n\t\t/* dsh-patch: auth-bypass-all */ return true;'
+        + cContent.slice(hit.at + hit.sig.length);
+    }
+  },
+  {
+    id: '0.3.0',
+    sig: 'ctx.connection.authentication.register({ authenticate(request) {',
+    lineRe: /^[ \t]*ctx\.connection\.authentication\.register\(\{\s*authenticate\(request\)\s*\{/,
+    guard(cContent) {
+      const needle = 'auth.authenticateBrowser(request, secure)';
+      let idx = 0;
+      while ((idx = cContent.indexOf(needle, idx)) >= 0) {
+        const ctx = scanContext(cContent, idx);
+        if (!ctx.inTpl && !ctx.inBlock && !ctx.inLine && !ctx.inS && !ctx.inD) return true;
+        idx += needle.length;
+      }
+      return false;
+    },
+    apply(cContent, hit) {
+      const lineStart = cContent.lastIndexOf('\n', hit.at) + 1;
+      const indent = cContent.slice(lineStart, hit.at);
+      return cContent.slice(0, lineStart)
+        + indent + 'const __dshBypassPeer = ctx.connection.createPeer({ principal: { kind: "owner" } });\n'
+        + indent + hit.sig
+        + '\n' + indent + '\t/* dsh-patch: auth-bypass-all */'
+        + '\n' + indent + '\tconst __dshApiId = auth.authenticateApi(request, ctx.get("webServer")?.protocol === "https:");'
+        + '\n' + indent + '\tif (__dshApiId !== void 0) return apiPeers.get(__dshApiId);'
+        + '\n' + indent + '\treturn __dshBypassPeer;'
+        + cContent.slice(hit.at + hit.sig.length);
+    }
+  }
+];
 
 const REPLACEMENTS = [
   {
@@ -245,7 +283,7 @@ function patchServerConnection(baseDir) {
           const full = path.join(libDir, f);
           let txt = '';
           try { txt = fs.readFileSync(full, 'utf8'); } catch { continue; }
-          if (txt.includes(AUTH_MARK) || AUTH_BYPASS_SIGNATURES.some((sig) => txt.includes(sig))) {
+          if (txt.includes(AUTH_MARK) || AUTH_BYPASS_GENERATIONS.some((g) => (!g.guard || g.guard(txt)) && txt.includes(g.sig))) {
             found = full;
             break;
           }
@@ -301,7 +339,9 @@ function patchServerConnection(baseDir) {
 
       if (!doneHere) {
         const candidates = [];
-        for (const sig of AUTH_BYPASS_SIGNATURES) {
+        for (const gen of AUTH_BYPASS_GENERATIONS) {
+          if (gen.guard && !gen.guard(cContent)) continue;
+          const { sig, lineRe } = gen;
           let from = 0;
           for (;;) {
             const at = cContent.indexOf(sig, from);
@@ -311,8 +351,8 @@ function patchServerConnection(baseDir) {
             const lineHead = cContent.slice(lineStart);
             const ctx = scanContext(cContent, at);
             const inLiteral = ctx.inTpl || ctx.inBlock || ctx.inLine || ctx.inS || ctx.inD;
-            if (/^[ \t]*$/.test(head) && /^[ \t]*isAuthenticated\(/.test(lineHead) && !inLiteral) {
-              candidates.push({ sig, at });
+            if (/^[ \t]*$/.test(head) && lineRe.test(lineHead) && !inLiteral) {
+              candidates.push({ gen, sig, at });
             }
             from = at + sig.length;
           }
@@ -329,9 +369,7 @@ function patchServerConnection(baseDir) {
           authCurrentGenMiss = true;
         } else {
           const hit = candidates[0];
-          const patched = cContent.slice(0, hit.at + hit.sig.length)
-            + '\n\t\t/* dsh-patch: auth-bypass-all */ return true;'
-            + cContent.slice(hit.at + hit.sig.length);
+          const patched = hit.gen.apply(cContent, hit);
           writeFileAtomic(carrier, patched);
           markApplied('auth-bypass');
           console.log(`[patch-dsh-client] 成功修补服务端免鉴权直连: ${carrier}`);

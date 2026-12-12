@@ -2,7 +2,7 @@
 /**
  * version-service.js (v1.0.0)
  *
- * - 优先读取 version.json 中的 compatibilityV1 块，并通过 compat-policy 强制执行 ENGINE_FLOOR；
+ * - 优先读取 version.json 中的 compatibilityV2 块（兼容回落 compatibilityV1 / compatibility），并通过 compat-policy 强制执行 ENGINE_FLOOR；
  * - 彻底移除历史 26 项硬编码版本副本与旧版假兜底数据；
  * - 评估与检查结果携带结构化 kind 与 params，供多语言 UI 消费。
  */
@@ -19,6 +19,7 @@ const {
 } = require('../core/semver');
 const {
   ENGINE_FLOOR,
+  BREAKING_CEILING,
   getEffectiveCompat,
   evaluateTargetVersion: evaluateCompatTarget
 } = require('./compat-policy');
@@ -26,6 +27,7 @@ const {
 function resolveDshBaseline(meta) {
   const candidates = [
     meta?.supply?.dshVersion,
+    meta?.compatibilityV2?.recommendedDsh,
     meta?.compatibilityV1?.recommendedDsh
   ];
   for (const c of candidates) {
@@ -146,7 +148,28 @@ class VersionService {
             action: 'blocked-legacy'
           },
           {
-            pattern: '>=0.3.0',
+            pattern: '>=0.3.0-0',
+            level: 'danger',
+            kind: 'breaking-major',
+            action: 'force-docker-pull'
+          }
+        ]
+      },
+      compatibilityV2: {
+        schema: 2,
+        minDsh: ENGINE_FLOOR,
+        recommendedDsh: ENGINE_FLOOR,
+        supportedDshRange: `>=${ENGINE_FLOOR} <=${ENGINE_FLOOR}`,
+        adaptedVersions: [ENGINE_FLOOR],
+        rules: [
+          {
+            pattern: `<${ENGINE_FLOOR}`,
+            level: 'danger',
+            kind: 'engine-unsupported',
+            action: 'blocked-legacy'
+          },
+          {
+            pattern: `>=${BREAKING_CEILING}`,
             level: 'danger',
             kind: 'breaking-major',
             action: 'force-docker-pull'
@@ -210,6 +233,11 @@ class VersionService {
               }
               if (!data.history && local.history) {
                 data.history = local.history;
+              }
+              if (!data.compatibilityV2 && local.compatibilityV2) {
+                data.compatibilityV2 = { ...local.compatibilityV2 };
+              } else if (data.compatibilityV2 && local.compatibilityV2) {
+                data.compatibilityV2 = mergeLocalAdaptedVersions(data.compatibilityV2, local.compatibilityV2);
               }
               if (!data.compatibilityV1 && local.compatibilityV1) {
                 data.compatibilityV1 = { ...local.compatibilityV1 };
@@ -357,6 +385,7 @@ class VersionService {
       },
       compatibility: effectiveCompat,
       compatibilityV1: effectiveCompat,
+      compatibilityV2: effectiveCompat,
       overallLevel,
       timestamp: Date.now()
     };

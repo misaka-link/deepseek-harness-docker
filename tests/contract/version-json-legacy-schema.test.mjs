@@ -60,10 +60,11 @@ function evaluateLegacyV0216(targetVersion, meta) {
   return { level: 'success', action: 'online-switch', isAdapted: true };
 }
 
-console.log('\n=== A. 存量 v0.2.16 容器拉取本仓 version.json 的前向兼容契约 ===');
-check('version.json 同时包含 legacy compatibility 块与 compatibilityV1 块', () => {
+console.log('\n=== A. 存量 v0.2.16 与 v1.0.0~v1.0.3 容器拉取本仓 version.json 的前向兼容契约 ===');
+check('version.json 同时包含 legacy compatibility、compatibilityV1 与 compatibilityV2 三代兼容块', () => {
   assert.ok(versionJson.compatibility && Array.isArray(versionJson.compatibility.adaptedVersions));
   assert.ok(versionJson.compatibilityV1 && versionJson.compatibilityV1.schema === 1);
+  assert.ok(versionJson.compatibilityV2 && versionJson.compatibilityV2.schema === 2);
 });
 
 check('v0.2.16 解析器将 0.2.3-alpha.4 / 0.2.3-alpha.3 / 0.2.3-alpha.2 均判定为 success（绝不误报 danger）', () => {
@@ -80,13 +81,29 @@ check('v0.2.16 解析器将 0.2.2-rc.5 判定为 success（绝不误报 danger�
   assert.equal(res.isAdapted, true);
 });
 
-check('v0.2.16 解析器仍将 >=0.3.0 判定为 danger (force-docker-pull)', () => {
-  const res = evaluateLegacyV0216('0.3.0', versionJson);
-  assert.equal(res.level, 'danger');
-  assert.equal(res.action, 'force-docker-pull');
+check('v0.2.16 解析器将 0.3.0-rc.1 与 0.3.0 均判定为 danger (force-docker-pull)', () => {
+  for (const v of ['0.3.0-rc.1', '0.3.0']) {
+    const res = evaluateLegacyV0216(v, versionJson);
+    assert.equal(res.level, 'danger', `${v} level`);
+    assert.equal(res.action, 'force-docker-pull', `${v} action`);
+  }
 });
 
-console.log('\n=== B. v1.0.0 version-service 引擎下限硬门槛契约 ===');
+check('v1.0.0~v1.0.3 解析器读取冻结的 compatibilityV1 时保留 0.2.3-alpha.* 为 success 并阻断 >=0.3.0-0', () => {
+  const v1OnlyMeta = { compatibilityV1: versionJson.compatibilityV1 };
+  for (const v of ['0.2.3-alpha.4', '0.2.3-alpha.3', '0.2.3-alpha.2']) {
+    const res = versionService.evaluateTargetVersion(v, v1OnlyMeta);
+    assert.equal(res.level, 'success', `${v} level`);
+    assert.equal(res.isAdapted, true, `${v} isAdapted`);
+  }
+  for (const v of ['0.3.0-rc.1', '0.3.0']) {
+    const res = versionService.evaluateTargetVersion(v, v1OnlyMeta);
+    assert.equal(res.level, 'danger', `${v} level`);
+    assert.equal(res.action, 'force-docker-pull', `${v} action`);
+  }
+});
+
+console.log('\n=== B. v1.0.4+ version-service (compatibilityV2) 引擎下限与 0.3.0 适配契约 ===');
 check('ENGINE_FLOOR 固定为 0.2.3-alpha.2', () => {
   assert.equal(versionService.ENGINE_FLOOR, '0.2.3-alpha.2');
 });
@@ -100,25 +117,29 @@ check('所有低于 0.2.3-alpha.2 的旧引擎均返回 danger + engine-unsuppor
   }
 });
 
-check('0.2.3-alpha.4 / 0.2.3-alpha.3 / 0.2.3-alpha.2 均判定为 success + adapted；更高 0.2.x 未收录版本判定为 warning + unadapted', () => {
-  for (const v of ['0.2.3-alpha.4', '0.2.3-alpha.3', '0.2.3-alpha.2']) {
+check('0.3.0-rc.1 与 0.2.3-alpha.2..4 均判定为 success + adapted；0.3.0 GA / 0.3.1 判定为 warning + unadapted（支持在线切换）', () => {
+  for (const v of ['0.3.0-rc.1', '0.2.3-alpha.4', '0.2.3-alpha.3', '0.2.3-alpha.2']) {
     const adapted = versionService.evaluateTargetVersion(v, versionJson);
     assert.equal(adapted.level, 'success', `${v} level`);
     assert.equal(adapted.kind, 'adapted', `${v} kind`);
     assert.equal(adapted.isAdapted, true, `${v} isAdapted`);
   }
 
-  const futureMinor = versionService.evaluateTargetVersion('0.2.4', versionJson);
-  assert.equal(futureMinor.level, 'warning');
-  assert.equal(futureMinor.kind, 'unadapted');
-  assert.equal(futureMinor.isAdapted, false);
+  for (const v of ['0.2.4', '0.3.0', '0.3.1']) {
+    const futurePatch = versionService.evaluateTargetVersion(v, versionJson);
+    assert.equal(futurePatch.level, 'warning', `${v} level`);
+    assert.equal(futurePatch.kind, 'unadapted', `${v} kind`);
+    assert.equal(futurePatch.isAdapted, false, `${v} isAdapted`);
+  }
 });
 
-check('>=0.3.0 判定为 danger + breaking-major + force-docker-pull', () => {
-  const res = versionService.evaluateTargetVersion('0.3.0', versionJson);
-  assert.equal(res.level, 'danger');
-  assert.equal(res.kind, 'breaking-major');
-  assert.equal(res.action, 'force-docker-pull');
+check('>=0.4.0-0 (含 0.4.0-alpha.1 / 0.4.0-rc.1 / 0.4.0) 判定为 danger + breaking-major + force-docker-pull', () => {
+  for (const v of ['0.4.0-alpha.1', '0.4.0-rc.1', '0.4.0']) {
+    const res = versionService.evaluateTargetVersion(v, versionJson);
+    assert.equal(res.level, 'danger', `${v} level`);
+    assert.equal(res.kind, 'breaking-major', `${v} kind`);
+    assert.equal(res.action, 'force-docker-pull', `${v} action`);
+  }
 });
 
 check('远端元数据试图放宽 minDsh 至 0.1.2-rc.1 时，代码硬下限仍强制拦截 0.2.2-rc.5', () => {

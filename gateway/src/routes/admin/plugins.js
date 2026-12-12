@@ -22,8 +22,9 @@ const routes = [
   {
     method: 'GET',
     path: '/api/plugins',
-    handler({ res, pluginManager }) {
-      return sendJson(res, 200, pluginManager.getPlugins());
+    handler({ req, res, pluginManager }) {
+      const locale = negotiateLocale(req);
+      return sendJson(res, 200, pluginManager.getPlugins({ locale }));
     }
   },
   {
@@ -41,7 +42,15 @@ const routes = [
         return sendCapabilityUnavailable(res, req, 'browser');
       }
 
-      const r = await pluginManager.togglePlugin(name, enabled);
+      let r;
+      try {
+        r = await pluginManager.togglePlugin(name, enabled);
+      } catch (err) {
+        if (err && (err.errorCode === 'CAPABILITY_UNAVAILABLE' || err.code === 'CAPABILITY_UNAVAILABLE')) {
+          return sendCapabilityUnavailable(res, req, (err.params && err.params.capability) || name);
+        }
+        throw err;
+      }
 
       let desktopMirrored = null;
       if (name === BROWSER_DESKTOP_PLUGIN && capabilities.desktop.supported) {

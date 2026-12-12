@@ -4,6 +4,18 @@
 
 ---
 
+## [v1.0.4] - 2026-12-12
+
+### 新增特性与优化
+- **内置 DSH 核心升级至 `@deepseek-ai/dsh@0.3.0-rc.1`**：同步更新供应链哈希与内置助手默认回退版本；新增 `compatibilityV2` 版本兼容矩阵（推荐版本 `0.3.0-rc.1`，兼容范围 `>=0.2.3-alpha.2 <=0.3.0-rc.1`，破坏性阻断上界提升至 `>=0.4.0-0`），同时冻结旧版 `compatibility` 与 `compatibilityV1`（`>=0.3.0-0` 引导更新镜像）以保护存量 `v0.2.16` 及 `v1.0.0~v1.0.3` 容器。
+- **适配 `0.3.0-rc.1` 新版 `TokenLoginPeers` / `Device Hub` 服务端连接鉴权**：`scripts/patch-dsh-client.mjs` 新增双世代 `auth-bypass` 补丁，兼容 `0.2.3+` 与 `0.3.0+` 鉴权载体，保留 `/connect` API 独立凭据隔离并消除反代共享会话下的多浏览器 `device-hub/recognition-conflict` 冲突。
+- **管理控制台新增官方可选与默认隐藏拓展一键启停开关**：「拓展与插件」面板新增「官方可选」分类，自动读取内置核心的 8 语言官方目录元数据，支持一键启停全部 18 项 Linux Web 兼容官方可选拓展（含 DSH 原生界面默认隐藏的 **LiveShare 会话分享**、**SSH 远端执行主机 `exec-host`**、**Git Worktree 工具**、**历史会话检索**与 **Ralph 循环**），并自动过滤拦截非 Linux Web 平台专属包。
+- **新增 MCP 连接器 OAuth 回调中继与免鉴权直通开关**：手动回调中继（`POST /account/callback`）新增支持 `/mcp/oauth/callback/<sha256>`（适配 Notion / Linear 等连接器授权，严格校验 `200` + `default-src 'none'` CSP 与授权确认页）；「网关与系统安全」新增 8 语言开关 `mcpOauthCallbackPublic`（`MCP_OAUTH_CALLBACK_PUBLIC`，默认关闭）。
+
+### 缺陷修复
+- **修复大体积流式上传被网关 30s 响应头超时误杀及 WebSocket `401` 换权盲区**：`gateway/src/proxy/dsh-proxy.js` 在请求流传输期间按数据分片动态续期超时计时器，并为 `POST /api/deepseek-chat-import/archive`（`0.3.0-rc.1` 新增最大 5 GiB 会话导入压缩包）与 `POST /api/session/uploadFileBinary` 放宽落盘窗口至 `120s`；补齐 WebSocket 升级返回 `401` 时失效并重换上游会话 Cookie，修复 `/__api/account/client-version` 读取热切换后活跃核心版本。
+- **补齐 `0.3.0-rc.1` 改名迁移、退役包清理、快照加固与 `mini` 裁剪**：存量数据卷启动时自动将已启用的 `@deepseek-ai/dsh-client-ui-environment` 平滑迁移为 `@deepseek-ai/dsh-client-ui-exec-host`，并将 `dsh-environment*`、`dsh-client-ui-rewind` 等 9 项退役/改名包纳入幽灵 bundle 自动清理；快照打包排除瞬态 `cache/` 与 `*.sqlite-shm`，跨 `DSH_HOME` 还原时自动重定位 `.segments/*.json` 中的 SQLite 绝对路径；`mini` 构建额外裁剪 `dsh-cua-windows/native` 无关 Windows 二进制。
+
 ## [v1.0.3] - 2026-12-05
 
 ### 新增特性与优化

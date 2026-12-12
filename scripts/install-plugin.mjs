@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { withProfileLock, assertProfileLockHeld } = require('./lib/profile-lock.cjs');
 const { removePatchEntries, assertPatchSafe } = require('./lib/patch-yaml.cjs');
-const { pruneStaleBundles, resolvePruneConfig } = require('./lib/stale-bundles.cjs');
+const { pruneStaleBundles, migrateRenamedOfficialBundles, isBundleResolvable, resolvePruneConfig } = require('./lib/stale-bundles.cjs');
 const { readPluginState, writePluginState, defaultDshDir } = require('./lib/plugin-state.cjs');
 
 const dshDir = defaultDshDir(process.env);
@@ -822,6 +822,29 @@ for (const p of marketPlugins) {
 const managedToRecord = [...marketPlugins.map((p) => p.name), containerHelperName];
 if (!isMiniVariant) managedToRecord.push(browserDesktopName);
 reconcileManagedState(managedToRecord);
+
+// 6.15 存量 0.2.3 <-> 0.3.0 官方可选 bundle 改名双向平滑迁移（environment <-> exec-host）
+try {
+  const curState = fs.existsSync(stateFile)
+    ? readPluginState(stateFile)
+    : { disabled: [], uninstalled: [], known: [] };
+  let stateMutated = false;
+  let migrationsLogged = [];
+  await writeProfile((pkg) => {
+    const res = migrateRenamedOfficialBundles(pkg, curState);
+    if (res.stateChanged) stateMutated = true;
+    migrationsLogged = res.migrations;
+    return res.pkgChanged;
+  });
+  if (stateMutated && fs.existsSync(stateFile)) {
+    writePluginState(stateFile, curState);
+  }
+  for (const m of migrationsLogged) {
+    console.log(`[install-plugin] 已平滑迁移官方改名 bundle: ${m.from} -> ${m.to}`);
+  }
+} catch (e) {
+  console.warn('[install-plugin] 官方改名 bundle 迁移失败:', e.message);
+}
 
 // 6.2 清理无法解析的 profile bundle 幽灵条目（含 0.2.3 退役包）
 function readGatewayConfig() {

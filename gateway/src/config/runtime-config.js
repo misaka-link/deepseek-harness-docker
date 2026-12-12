@@ -45,6 +45,12 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
     envOauthPubRaw === 'true' ||
     envOauthPubRaw === '0' ||
     envOauthPubRaw === 'false';
+  const envMcpOauthPubRaw = env.MCP_OAUTH_CALLBACK_PUBLIC !== undefined ? String(env.MCP_OAUTH_CALLBACK_PUBLIC).trim().toLowerCase() : '';
+  const hasExplicitMcpOauthPubEnv =
+    envMcpOauthPubRaw === '1' ||
+    envMcpOauthPubRaw === 'true' ||
+    envMcpOauthPubRaw === '0' ||
+    envMcpOauthPubRaw === 'false';
 
   warnConfigConflict('PROXY_PORT', env.PROXY_PORT, cfg.proxyPort);
   warnConfigConflict('ADMIN_PATH', env.ADMIN_PATH, cfg.adminPath);
@@ -55,6 +61,9 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
   }
   if (hasExplicitOauthPubEnv) {
     warnConfigConflict('OAUTH_CALLBACK_PUBLIC', envOauthPubRaw === '1' || envOauthPubRaw === 'true', cfg.oauthCallbackPublic);
+  }
+  if (hasExplicitMcpOauthPubEnv) {
+    warnConfigConflict('MCP_OAUTH_CALLBACK_PUBLIC', envMcpOauthPubRaw === '1' || envMcpOauthPubRaw === 'true', cfg.mcpOauthCallbackPublic);
   }
 
   const authTokenSource = (env.AUTH_TOKEN || env.ACCESS_CODE || '').trim()
@@ -96,6 +105,13 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
     ? (envOauthPubRaw === '1' || envOauthPubRaw === 'true')
     : (cfg.oauthCallbackPublic === true || cfg.oauthCallbackPublic === '1' || cfg.oauthCallbackPublic === 'true');
 
+  const mcpOauthCallbackPublicSource = hasExplicitMcpOauthPubEnv
+    ? 'env'
+    : (cfg.mcpOauthCallbackPublic !== undefined ? 'persisted' : 'default');
+  const mcpOauthCallbackPublic = hasExplicitMcpOauthPubEnv
+    ? (envMcpOauthPubRaw === '1' || envMcpOauthPubRaw === 'true')
+    : (cfg.mcpOauthCallbackPublic === true || cfg.mcpOauthCallbackPublic === '1' || cfg.mcpOauthCallbackPublic === 'true');
+
   const autoHealPlugins = cfg.autoHealPlugins !== false;
   const autoHealMaxPerBoot = Math.max(1, Math.min(50, Number(cfg.autoHealMaxPerBoot) || 5));
   const pruneStaleBundles = normalizePruneMode(cfg.pruneStaleBundles);
@@ -125,6 +141,8 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
     trustProxySource,
     oauthCallbackPublic,
     oauthCallbackPublicSource,
+    mcpOauthCallbackPublic,
+    mcpOauthCallbackPublicSource,
     proxyTimeoutMs,
     autoHealPlugins,
     autoHealMaxPerBoot,
@@ -137,7 +155,11 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
       port: proxyPortSource,
       adminPath: adminPathSource,
       vncPath: vncPathSource,
-      authToken: authTokenSource
+      authToken: authTokenSource,
+      trustProxy: trustProxySource,
+      publicHost: publicHostSource,
+      oauthCallbackPublic: oauthCallbackPublicSource,
+      mcpOauthCallbackPublic: mcpOauthCallbackPublicSource
     }
   };
 }

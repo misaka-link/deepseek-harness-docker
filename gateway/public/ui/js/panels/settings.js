@@ -151,11 +151,23 @@ export function renderSettingsPanel(container, ctx) {
   }, icon('eye', 16));
 
   const clearAuthCb = checkbox({ checked: false });
-  const trustProxyCb = switchInput({ checked: Boolean(status?.trustProxy), ariaLabel: t('settings', 'trustProxyLabel'), id: 'cfgTrustProxy' });
+  const trustProxyCb = switchInput({
+    checked: Boolean(status?.trustProxy),
+    disabled: status?.configSource?.trustProxy === 'env',
+    ariaLabel: t('settings', 'trustProxyLabel'),
+    id: 'cfgTrustProxy'
+  });
   const oauthCallbackPublicCb = switchInput({
     checked: Boolean(status?.oauthCallbackPublic),
+    disabled: status?.configSource?.oauthCallbackPublic === 'env',
     ariaLabel: t('settings', 'oauthCallbackPublicLabel'),
     id: 'cfgOauthCallbackPublic'
+  });
+  const mcpOauthCallbackPublicCb = switchInput({
+    checked: Boolean(status?.mcpOauthCallbackPublic),
+    disabled: status?.configSource?.mcpOauthCallbackPublic === 'env',
+    ariaLabel: t('settings', 'mcpOauthCallbackPublicLabel'),
+    id: 'cfgMcpOauthCallbackPublic'
   });
   const publicHostInput = textInput({ id: 'cfgPublicHost', value: status?.publicHost || '', placeholder: t('settings', 'publicHostPlaceholder'), title: t('settings', 'publicHostPlaceholder') });
 
@@ -261,6 +273,7 @@ export function renderSettingsPanel(container, ctx) {
     const clearAuth = Boolean(clearAuthCb.checked);
     const newTrustProxy = Boolean(trustProxyCb.checked);
     const newOauthCallbackPublic = Boolean(oauthCallbackPublicCb.checked);
+    const newMcpOauthCallbackPublic = Boolean(mcpOauthCallbackPublicCb.checked);
     const newPublicHost = publicHostInput.value.trim();
     const newAutoHeal = autoHealSelect.value !== 'false';
     const newAutoHealMax = Math.max(1, Math.min(20, parseInt(autoHealMaxInput.value, 10) || 5));
@@ -277,6 +290,7 @@ export function renderSettingsPanel(container, ctx) {
     const oldVnc = (paths.vnc || '/vnc').replace(/\/+$/, '') || '/vnc';
     const oldTrustProxy = Boolean(status?.trustProxy);
     const oldOauthCallbackPublic = Boolean(status?.oauthCallbackPublic);
+    const oldMcpOauthCallbackPublic = Boolean(status?.mcpOauthCallbackPublic);
     const oldPublicHost = String(status?.publicHost || '').trim();
     const oldAutoHeal = status?.autoHealPlugins !== false;
     const oldAutoHealMax = Number(status?.autoHealMaxPerBoot) || 5;
@@ -291,6 +305,7 @@ export function renderSettingsPanel(container, ctx) {
     else if (clearAuth && status?.hasAuthToken) diffs.push(`${t('settings', 'tokenLabel')}: ${t('settings', 'diffTokenCleared')}`);
     if (newTrustProxy !== oldTrustProxy) diffs.push(`${t('settings', 'trustProxyLabel')}: ${oldTrustProxy} → ${newTrustProxy}`);
     if (newOauthCallbackPublic !== oldOauthCallbackPublic) diffs.push(`${t('settings', 'oauthCallbackPublicLabel')}: ${oldOauthCallbackPublic} → ${newOauthCallbackPublic}`);
+    if (newMcpOauthCallbackPublic !== oldMcpOauthCallbackPublic) diffs.push(`${t('settings', 'mcpOauthCallbackPublicLabel')}: ${oldMcpOauthCallbackPublic} → ${newMcpOauthCallbackPublic}`);
     if (newPublicHost !== oldPublicHost) diffs.push(`${t('settings', 'publicHostLabel')}: ${oldPublicHost || t('common', 'none')} → ${newPublicHost || t('common', 'none')}`);
     if (newAutoHeal !== oldAutoHeal) diffs.push(`${t('settings', 'autoHealLabel')}: ${oldAutoHeal} → ${newAutoHeal}`);
     if (newAutoHealMax !== oldAutoHealMax) diffs.push(`${t('settings', 'autoHealMaxLabel')}: ${oldAutoHealMax} → ${newAutoHealMax}`);
@@ -310,6 +325,7 @@ export function renderSettingsPanel(container, ctx) {
       clearAuthToken: clearAuth,
       trustProxy: newTrustProxy,
       oauthCallbackPublic: newOauthCallbackPublic,
+      mcpOauthCallbackPublic: newMcpOauthCallbackPublic,
       publicHost: newPublicHost,
       autoHealPlugins: newAutoHeal,
       autoHealMaxPerBoot: newAutoHealMax,
@@ -350,6 +366,13 @@ export function renderSettingsPanel(container, ctx) {
         htmlFor: 'cfgOauthCallbackPublic',
         desc: t('settings', 'oauthCallbackPublicDesc'),
         control: oauthCallbackPublicCb,
+        auto: true
+      }),
+      settingRow({
+        label: t('settings', 'mcpOauthCallbackPublicLabel'),
+        htmlFor: 'cfgMcpOauthCallbackPublic',
+        desc: t('settings', 'mcpOauthCallbackPublicDesc'),
+        control: mcpOauthCallbackPublicCb,
         auto: true
       }),
       settingRow({

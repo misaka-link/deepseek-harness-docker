@@ -19,8 +19,22 @@ const { sendJson, sendError, sendRedirect } = require('../http/respond');
 const { renderTemplate } = require('../http/pages');
 
 const ACCOUNT_CALLBACK_PATH = '/account/callback';
+const MCP_CALLBACK_PATH_RE = /^\/mcp\/oauth\/callback\/[0-9a-f]{64}$/;
 const DEFAULT_CALLBACK_TIMEOUT_MS = 35000;
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+function hasValidMcpOAuthCallbackQuery(searchParams) {
+  if (!searchParams) return false;
+  const states = searchParams.getAll('state');
+  const issList = searchParams.getAll('iss');
+  const codes = searchParams.getAll('code');
+  const errors = searchParams.getAll('error');
+  if (states.length !== 1 || !states[0]) return false;
+  if (issList.length > 1) return false;
+  const hasSingleCode = codes.length === 1 && Boolean(codes[0]) && errors.length === 0;
+  const hasSingleError = errors.length === 1 && Boolean(errors[0]) && codes.length === 0;
+  return hasSingleCode || hasSingleError;
+}
 
 function normalizeAccountCallbackLink(link) {
   if (link !== undefined && link !== null && typeof link !== 'string') {
@@ -49,29 +63,43 @@ function normalizeAccountCallbackLink(link) {
   if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
     return { ok: false, reason: 'invalid_port' };
   }
-  if (url.pathname !== '/oauth/callback') {
-    return { ok: false, reason: 'invalid_path' };
+  if (url.pathname === '/oauth/callback') {
+    const codes = url.searchParams.getAll('code');
+    const states = url.searchParams.getAll('state');
+    if (codes.length !== 1 || !codes[0] || states.length !== 1 || !states[0]) {
+      return { ok: false, reason: 'missing_code_or_state' };
+    }
+    const hostname = LOOPBACK_HOSTS.has(url.hostname) ? url.hostname : 'localhost';
+    const result = {
+      ok: true,
+      query: url.search,
+      host: `${hostname}:${portNum}`
+    };
+    // RFC 6797 §8.3: 浏览器对 localhost 启用 HSTS 时会将 http://localhost:80/... 升级为
+    // 无显式端口的 https://localhost/...（与 https://localhost:443 归一结果外观相同）。
+    if (url.protocol === 'https:' && !hasExplicitPort && portNum === 443) {
+      result.altHost = `${hostname}:80`;
+    }
+    return result;
   }
-  const codes = url.searchParams.getAll('code');
-  const states = url.searchParams.getAll('state');
-  if (codes.length !== 1 || !codes[0] || states.length !== 1 || !states[0]) {
-    return { ok: false, reason: 'missing_code_or_state' };
+
+  if (MCP_CALLBACK_PATH_RE.test(url.pathname)) {
+    if (!hasValidMcpOAuthCallbackQuery(url.searchParams)) {
+      return { ok: false, reason: 'missing_code_or_state' };
+    }
+    return {
+      ok: true,
+      kind: 'mcp',
+      pathname: url.pathname,
+      query: url.search,
+      host: `127.0.0.1:${portNum}`
+    };
   }
-  const hostname = LOOPBACK_HOSTS.has(url.hostname) ? url.hostname : 'localhost';
-  const result = {
-    ok: true,
-    query: url.search,
-    host: `${hostname}:${portNum}`
-  };
-  // RFC 6797 §8.3: 浏览器对 localhost 启用 HSTS 时会将 http://localhost:80/... 升级为
-  // 无显式端口的 https://localhost/...（与 https://localhost:443 归一结果外观相同）。
-  if (url.protocol === 'https:' && !hasExplicitPort && portNum === 443) {
-    result.altHost = `${hostname}:80`;
-  }
-  return result;
+
+  return { ok: false, reason: 'invalid_path' };
 }
 
-function forwardCallbackOnce(dshPort, query, targetHost, timeoutMs) {
+function forwardCallbackOnce(dshPort, pathname, query, targetHost, timeoutMs) {
   return new Promise((resolve, reject) => {
     let settled = false;
     const done = (fn, val) => {
@@ -83,16 +111,33 @@ function forwardCallbackOnce(dshPort, query, targetHost, timeoutMs) {
       {
         host: '127.0.0.1',
         port: dshPort,
-        path: '/oauth/callback' + query,
+        path: pathname + query,
         method: 'GET',
         agent: false,
         headers: { host: targetHost, connection: 'close' }
       },
       (upstream) => {
         forward.setTimeout(5000, () => forward.destroy());
+        const chunks = [];
+        let totalBytes = 0;
+        upstream.on('data', (chunk) => {
+          if (totalBytes < 8192) {
+            const slice = totalBytes + chunk.length > 8192 ? chunk.subarray(0, 8192 - totalBytes) : chunk;
+            chunks.push(slice);
+            totalBytes += slice.length;
+          }
+        });
         upstream.on('error', () => {});
-        upstream.resume();
-        done(resolve, upstream);
+        upstream.on('end', () => {
+          upstream.body = Buffer.concat(chunks).toString('utf8');
+          done(resolve, upstream);
+        });
+        upstream.on('close', () => {
+          if (!settled) {
+            upstream.body = Buffer.concat(chunks).toString('utf8');
+            done(resolve, upstream);
+          }
+        });
       }
     );
     forward.on('error', (err) => done(reject, err));
@@ -153,20 +198,31 @@ async function handleAccountManualCallback(req, res, ctx) {
       ? Number(ctx.runtimeConfig.accountCallbackTimeoutMs)
       : DEFAULT_CALLBACK_TIMEOUT_MS;
   try {
-    // DSH 0.2.3+ 回调路由要求请求 Host 与发起登录时的 loopback origin 一致，
-    // 且仅在授权兑换成功时返回 302（失败页返回带严格 CSP 的 200 HTML，取消返回 204）。
-    // 对无显式端口的 https://localhost/... 链接，按当前请求是否 HTTPS 决定优先尝试 :443 或 :80，
-    // 若上游因 Host 未命中直接放空（404 或普通 200 SPA HTML，未消费 code/state），则自动回退另一端口。
-    const candidateHosts = v.altHost
-      ? (session.isSecureRequest(req) ? [v.host, v.altHost] : [v.altHost, v.host])
-      : [v.host];
+    let resp;
+    let ok = false;
+    if (v.kind === 'mcp') {
+      // MCP OAuth 回调（/mcp/oauth/callback/<sha256>）固定校验 webServer.getOrigin() (127.0.0.1:<dshPort>)，
+      // 授权成功返回 200 + 严格 CSP HTML（含 "Authorization received."）。
+      resp = await forwardCallbackOnce(dshPort, v.pathname, v.query, `127.0.0.1:${dshPort}`, timeoutMs);
+      const csp = String((resp.headers && resp.headers['content-security-policy']) || '');
+      ok =
+        resp.statusCode === 200 &&
+        csp.includes("default-src 'none'") &&
+        String(resp.body || '').includes('Authorization received.');
+    } else {
+      // DSH 0.2.3+ 账号回调路由要求请求 Host 与发起登录时的 loopback origin 一致，
+      // 且仅在授权兑换成功时返回 302（失败页返回带严格 CSP 的 200 HTML，取消返回 204）。
+      const targetPathname = v.pathname || '/oauth/callback';
+      const candidateHosts = v.altHost
+        ? (session.isSecureRequest(req) ? [v.host, v.altHost] : [v.altHost, v.host])
+        : [v.host];
 
-    let resp = await forwardCallbackOnce(dshPort, v.query, candidateHosts[0], timeoutMs);
-    if (candidateHosts.length > 1 && isUnhandledHostMismatchResponse(resp)) {
-      resp = await forwardCallbackOnce(dshPort, v.query, candidateHosts[1], timeoutMs);
+      resp = await forwardCallbackOnce(dshPort, targetPathname, v.query, candidateHosts[0], timeoutMs);
+      if (candidateHosts.length > 1 && isUnhandledHostMismatchResponse(resp)) {
+        resp = await forwardCallbackOnce(dshPort, targetPathname, v.query, candidateHosts[1], timeoutMs);
+      }
+      ok = resp.statusCode >= 300 && resp.statusCode < 400;
     }
-
-    const ok = resp.statusCode >= 300 && resp.statusCode < 400;
     const message = ok
       ? translateServerMessage(locale, 'ACCOUNT_CALLBACK_SUCCESS')
       : translateServerMessage(locale, 'ACCOUNT_CALLBACK_REJECTED');
@@ -201,8 +257,17 @@ async function handleAccountCallbackRoute(req, res, ctx) {
   return sendError(res, req, new AppError('NOT_FOUND', {}, 404, 'NOT_FOUND'));
 }
 
-function handleAccountClientVersion(req, res) {
+function handleAccountClientVersion(req, res, ctx = null) {
+  const liveVer =
+    ctx && ctx.dshManager && typeof ctx.dshManager.getCurrentVersion === 'function'
+      ? ctx.dshManager.getCurrentVersion()
+      : null;
+  if (liveVer && liveVer !== 'unknown') {
+    return sendJson(res, 200, { version: liveVer });
+  }
+  const liveCoreParent = process.env.DSH_TEST_CORE_PARENT || '/usr/local/lib/node_modules/@deepseek-ai';
   const candidates = [
+    path.join(liveCoreParent, 'dsh', 'package.json'),
     '/usr/local/lib/node_modules/@deepseek-ai/dsh/package.json',
     '/app/node_modules/@deepseek-ai/dsh/package.json'
   ];
@@ -242,6 +307,8 @@ function handleAccountStatus(req, res) {
 
 module.exports = {
   ACCOUNT_CALLBACK_PATH,
+  MCP_CALLBACK_PATH_RE,
+  hasValidMcpOAuthCallbackQuery,
   normalizeAccountCallbackLink,
   handleAccountCallbackRoute,
   handleAccountClientVersion,

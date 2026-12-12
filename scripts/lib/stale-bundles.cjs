@@ -23,6 +23,7 @@ const DEFAULT_PROTECTED_BUNDLES = Object.freeze([
  */
 const KNOWN_REMOVED_BUNDLES = Object.freeze([
   '@deepseek-ai/dsh-experimental-agent-team-web-profile',
+  '@deepseek-ai/dsh-experimental-agent-team-profile',
   '@deepseek-ai/dsh-settings-file',
   '@deepseek-ai/dsh-experimental-schedule-bundle',
   '@deepseek-ai/dsh-hook-protocol',
@@ -35,7 +36,15 @@ const KNOWN_REMOVED_BUNDLES = Object.freeze([
   '@deepseek-ai/dsh-client-ui-settings-plugins',
   '@deepseek-ai/dsh-tool-executor-native',
   '@deepseek-ai/dsh-tool-executor-ptc',
-  '@deepseek-ai/dsh-tool-office'
+  '@deepseek-ai/dsh-tool-office',
+  '@deepseek-ai/dsh-client-ui-environment',
+  '@deepseek-ai/dsh-environment',
+  '@deepseek-ai/dsh-environment-ssh',
+  '@deepseek-ai/dsh-environment-ssh-config',
+  '@deepseek-ai/dsh-tool-environment',
+  '@deepseek-ai/dsh-fs-env',
+  '@deepseek-ai/dsh-client-ui-rewind',
+  '@deepseek-ai/dsh-personalized-recommendations'
 ]);
 
 function defaultInstallAnchors(env = process.env) {
@@ -158,9 +167,81 @@ function pruneStaleBundles(pkg, opts = {}) {
   return { pruned, declared: keptDeclared, mode };
 }
 
+/**
+ * 官方可选 bundle 跨代改名映射（支持 0.2.3 <-> 0.3.0 双向升级与在线回滚）。
+ * 仅针对核心安装锚点（installAnchors，不含 profileDir/package.json）探测可解析性，
+ * 避免 profile/node_modules 中残留旧副本误导迁移判定。
+ */
+const OFFICIAL_BUNDLE_RENAMES = Object.freeze([
+  Object.freeze(['@deepseek-ai/dsh-client-ui-environment', '@deepseek-ai/dsh-client-ui-exec-host'])
+]);
+
+function isCoreBundleResolvable(name, installAnchors) {
+  const anchors = installAnchors || defaultInstallAnchors();
+  for (const anchor of anchors) {
+    if (packageDirFromAnchor(anchor, name)) return true;
+  }
+  return false;
+}
+
+function migrateRenamedOfficialBundles(pkg, pluginState, opts = {}) {
+  const installAnchors = opts.installAnchors || defaultInstallAnchors();
+  const renames = opts.renames || OFFICIAL_BUNDLE_RENAMES;
+  const migrations = [];
+  let pkgChanged = false;
+  let stateChanged = false;
+
+  for (const [v023Name, v030Name] of renames) {
+    const has023 = isCoreBundleResolvable(v023Name, installAnchors);
+    const has030 = isCoreBundleResolvable(v030Name, installAnchors);
+    let fromName = null;
+    let toName = null;
+    if (!has023 && has030) {
+      fromName = v023Name;
+      toName = v030Name;
+    } else if (has023 && !has030) {
+      fromName = v030Name;
+      toName = v023Name;
+    }
+    if (!fromName || !toName) continue;
+
+    let pairTouched = false;
+    if (pkg && Array.isArray(pkg.dsh?.profile?.bundles) && pkg.dsh.profile.bundles.includes(fromName)) {
+      pkg.dsh.profile.bundles = Array.from(
+        new Set(pkg.dsh.profile.bundles.map((b) => (b === fromName ? toName : b)))
+      );
+      pkgChanged = true;
+      pairTouched = true;
+    }
+    if (pkg && pkg.dependencies && Object.prototype.hasOwnProperty.call(pkg.dependencies, fromName)) {
+      delete pkg.dependencies[fromName];
+      pkgChanged = true;
+      pairTouched = true;
+    }
+    if (pluginState && typeof pluginState === 'object') {
+      for (const field of ['disabled', 'uninstalled', 'known']) {
+        if (Array.isArray(pluginState[field]) && pluginState[field].includes(fromName)) {
+          pluginState[field] = Array.from(
+            new Set(pluginState[field].map((n) => (n === fromName ? toName : n)))
+          );
+          stateChanged = true;
+          pairTouched = true;
+        }
+      }
+    }
+    if (pairTouched) {
+      migrations.push({ from: fromName, to: toName });
+    }
+  }
+
+  return { pkgChanged, stateChanged, migrations };
+}
+
 module.exports = {
   pruneStaleBundles,
+  migrateRenamedOfficialBundles,
   isBundleResolvable,
+  isCoreBundleResolvable,
   packageDirFromAnchor,
   defaultInstallAnchors,
   pruneMode,
@@ -169,5 +250,6 @@ module.exports = {
   resolvePruneConfig,
   declaredNames,
   DEFAULT_PROTECTED_BUNDLES,
-  KNOWN_REMOVED_BUNDLES
+  KNOWN_REMOVED_BUNDLES,
+  OFFICIAL_BUNDLE_RENAMES
 };

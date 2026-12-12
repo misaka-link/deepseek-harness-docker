@@ -17,6 +17,17 @@ const { attachHtmlInjection } = require('./html-inject');
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
+function isLargeStreamingUploadPath(pathname) {
+  return (
+    pathname === '/api/deepseek-chat-import/archive' ||
+    pathname === '/api/session/uploadFileBinary'
+  );
+}
+
+function isOAuthCallbackPath(pathname) {
+  return pathname === '/oauth/callback' || pathname.startsWith('/mcp/oauth/callback/');
+}
+
 function shouldDowngradeEncodingForHtml(pathname) {
   return pathname === '/' || pathname.endsWith('.html') || pathname.endsWith('.htm');
 }
@@ -93,14 +104,15 @@ async function alignHeadersForDsh(req, runtimeConfig, dshManager, opts = null) {
   }
 }
 
-function respondUpstreamTimeout(req, res, runtimeConfig) {
+function respondUpstreamTimeout(req, res, runtimeConfig, effectiveTimeoutMs) {
   if (!res || typeof res.writeHead !== 'function' || res.headersSent || res.writableEnded) return;
   const isHtml = String((req.headers && req.headers.accept) || '').includes('text/html');
   if (isHtml) {
     return renderUpstreamTimeoutPage(req, res, runtimeConfig);
   }
   const locale = negotiateLocale(req);
-  const seconds = Math.round((runtimeConfig.proxyTimeoutMs || 30000) / 1000);
+  const effectiveMs = Number(effectiveTimeoutMs) || runtimeConfig.proxyTimeoutMs || 30000;
+  const seconds = Math.round(effectiveMs / 1000);
   const message = translateServerMessage(locale, 'UPSTREAM_TIMEOUT', { seconds });
   res.writeHead(504, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -149,7 +161,19 @@ function createDshProxy({ runtimeConfig, dshManager }) {
       req.__dshWsOpened = true;
       clearWs();
     });
-    proxyReq.on('response', clearWs);
+    proxyReq.on('response', (res) => {
+      clearWs();
+      if (res && res.statusCode === 401 && dshManager) {
+        if (typeof dshManager.invalidateUpstreamCookie === 'function') {
+          try {
+            dshManager.invalidateUpstreamCookie();
+          } catch {}
+        }
+        if (typeof dshManager.exchangeSessionCookie === 'function') {
+          dshManager.exchangeSessionCookie().catch(() => {});
+        }
+      }
+    });
     proxyReq.on('error', clearWs);
     proxyReq.on('close', clearWs);
   });
@@ -179,7 +203,7 @@ function createDshProxy({ runtimeConfig, dshManager }) {
 
     const reqPath = String((req && req.url) || '/').split('?')[0];
     const ct = String(proxyRes.headers['content-type'] || '').toLowerCase();
-    if (ct.includes('text/html') && reqPath !== '/oauth/callback') {
+    if (ct.includes('text/html') && !isOAuthCallbackPath(reqPath)) {
       attachHtmlInjection(proxyRes, res);
     }
     // Non-HTML (JS, CSS, plugins, binary, streams): zero interception, native compressed streaming
@@ -232,27 +256,53 @@ function createDshProxy({ runtimeConfig, dshManager }) {
   function web(req, res) {
     const pathname = String((req && req.url) || '/').split('?')[0];
     const baseTimeoutMs = runtimeConfig.proxyTimeoutMs;
-    const timeoutMs =
-      baseTimeoutMs && pathname === '/oauth/callback'
-        ? Math.max(baseTimeoutMs, 35000)
-        : baseTimeoutMs;
+    const isLargeUpload = isLargeStreamingUploadPath(pathname);
+    const timeoutMs = !baseTimeoutMs
+      ? baseTimeoutMs
+      : isLargeUpload
+        ? Math.max(baseTimeoutMs, 120000)
+        : isOAuthCallbackPath(pathname)
+          ? Math.max(baseTimeoutMs, 35000)
+          : baseTimeoutMs;
     if (!timeoutMs) return proxy.web(req, res);
 
     let fired = false;
-    const timer = setTimeout(() => {
+    const armTimer = (waitMs) => {
       if (fired || res.headersSent || res.writableEnded) return;
-      fired = true;
-      req.__dshProxyTimedOut = true;
-      console.warn('[dsh-proxy] 上游 ' + timeoutMs + 'ms 未返回响应头，返回 504:', req.method, req.url);
-      try {
-        if (req.__dshProxyReq) req.__dshProxyReq.destroy(new Error('dsh_proxy_timeout'));
-      } catch {}
-      respondUpstreamTimeout(req, res, runtimeConfig);
-    }, timeoutMs);
-    if (timer.unref) timer.unref();
-    req.__dshProxyTimer = timer;
+      if (req.__dshProxyTimer) {
+        clearTimeout(req.__dshProxyTimer);
+      }
+      const timer = setTimeout(() => {
+        if (fired || res.headersSent || res.writableEnded) return;
+        fired = true;
+        req.__dshProxyTimedOut = true;
+        console.warn('[dsh-proxy] 上游 ' + waitMs + 'ms 未返回响应头，返回 504:', req.method, req.url);
+        try {
+          if (req.__dshProxyReq) req.__dshProxyReq.destroy(new Error('dsh_proxy_timeout'));
+        } catch {}
+        respondUpstreamTimeout(req, res, runtimeConfig, waitMs);
+      }, waitMs);
+      if (timer.unref) timer.unref();
+      req.__dshProxyTimer = timer;
+    };
+
+    armTimer(timeoutMs);
+
+    const onReqProgress = () => {
+      if (!fired && req.__dshProxyTimer) {
+        armTimer(timeoutMs);
+      }
+    };
+    if (req && typeof req.on === 'function') {
+      req.on('data', onReqProgress);
+      req.on('end', onReqProgress);
+    }
 
     const clear = () => {
+      if (req && typeof req.removeListener === 'function') {
+        req.removeListener('data', onReqProgress);
+        req.removeListener('end', onReqProgress);
+      }
       if (req.__dshProxyTimer) {
         clearTimeout(req.__dshProxyTimer);
         req.__dshProxyTimer = null;
@@ -272,6 +322,8 @@ function createDshProxy({ runtimeConfig, dshManager }) {
 }
 
 module.exports = {
+  isLargeStreamingUploadPath,
+  isOAuthCallbackPath,
   shouldDowngradeEncodingForHtml,
   resolveOAuthCallbackHost,
   alignHeadersForDsh,

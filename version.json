@@ -11,43 +11,63 @@
   },
   "supply": {
     "pnpmVersion": "12.5.1",
-    "dshVersion": "0.2.3-alpha.4",
-    "dshIntegrity": "sha512-3kGUvztI16kWRm0ThLscWnwH5fPRJeN2I0Ajue+hiTBZPNttctUuW64nP3NpHPELADD8OZG86e6qiyBvKkoIlA==",
+    "dshVersion": "0.3.0-rc.1",
+    "dshIntegrity": "sha512-phmaf91dmom0fQ7aHhLz37fV8jl6NAbpZYCUd3/g8AJ6ifwRvly5bWRr9nzgoAFPJ/n0SGiGgJG9ksaSLmWPKA==",
     "marketPlugins": {
       "dshmarket": "latest",
       "@hytime/dsh-thinking-effort": "latest"
     },
-    "note": "供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件配置为 latest，每次构建拉取最新社区版本。"
+    "note": "供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件配置为 latest，每次构建拉取最新社区版本。dshVersion 0.3.0-rc.1 来源 npm dist-tag next。"
   },
   "latest": {
-    "version": "1.0.3",
-    "releaseDate": "2026-12-05",
-    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.3",
-    "changelog": "内置 DSH 核心升级至 0.2.3-alpha.4；新增 /oauth/callback 免鉴权自动回调直通开关并默认关闭（默认采用手动回调），修复 DeepSeek 账号 OAuth 登录与回调全链路 Host 不匹配问题（PR #25）；新增 8 语言 README 文档与多语言版本同步门禁",
+    "version": "1.0.4",
+    "releaseDate": "2026-12-12",
+    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.4",
+    "changelog": "内置 DSH 核心升级至 0.3.0-rc.1 并适配新版 TokenLoginPeers / Device Hub 鉴权；管理后台新增官方可选与默认隐藏拓展（LiveShare、SSH 执行主机等 18 项）一键启停开关；新增 MCP 连接器 OAuth 回调手动中继与免鉴权直通开关（mcpOauthCallbackPublic）；适配 5 GiB 会话压缩包流式上传防超时与 environment -> exec-host 平滑迁移",
     "changelogList": [
-      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.2.3-alpha.4：同步供应链哈希与兼容矩阵（上界扩展至 <=0.2.3-alpha.4，最低兼容基线保持 0.2.3-alpha.2）",
-      "新增 /oauth/callback 免鉴权回调直通开关（oauthCallbackPublic / OAUTH_CALLBACK_PUBLIC，默认关闭走手动粘贴回调），管理后台提供 8 语言开关并修复 trustProxy / publicHost 状态回显",
-      "修复 DeepSeek 账号 OAuth 登录与回调全链路 Host 不匹配问题（PR #25）：手动回调中继透传归一后的回环 Host 并严格以 302 判定兑换成功，修复 HTTP 80/HTTPS 本机访问登录 origin 丢端口及 0.2.3+ RemoteStreamItem 实时状态流解包与帧确认",
-      "新增 8 语言 README 文档与多语言版本同步门禁：在 i18n/ 提供 en / es / fr / de / ru / pt / ja 完整文档，版本同步门禁覆盖全部 8 份文档的标签、互链与相对路径完整性"
+      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.3.0-rc.1：适配新版 TokenLoginPeers / Device Hub 服务端鉴权补丁（消除反代共享会话下的多浏览器设备冲突并保留 0.2.3+ 双代在线切换兼容），启用 compatibilityV2（上限 <0.4.0-0）并冻结旧版兼容块以保护存量容器",
+      "管理后台新增官方可选与默认隐藏拓展一键开关：在「拓展与插件」页新增「官方可选」分类，支持 8 语言展示并一键启停内置的 18 项官方可选拓展（含 DSH 默认隐藏的 LiveShare 会话分享、SSH 远端执行主机、Git Worktree 工具、历史会话检索与 Ralph 循环）",
+      "新增 MCP 连接器 OAuth 回调中继与直通开关：/account/callback 手动粘贴中继新增支持 /mcp/oauth/callback/<sha256>（Notion / Linear 等连接器授权），并在「网关与系统安全」新增 8 语言免鉴权直通开关 mcpOauthCallbackPublic（MCP_OAUTH_CALLBACK_PUBLIC，默认关闭）",
+      "网关反代、存量迁移与快照备份加固：大文件流式上传（如 0.3.0-rc.1 新增最大 5 GiB DeepSeek 会话导入压缩包）按请求数据分片动态续期防 504 超时，补齐 WebSocket 401 上游 Cookie 自动重换；自动平滑迁移 dsh-client-ui-environment -> dsh-client-ui-exec-host 并清理 0.3.0 退役包，快照排除瞬态 cache / *.sqlite-shm 并在跨 DSH_HOME 还原时重定位 SQLite 会话路由标记"
     ],
     "changelogI18n": {
       "en": [
-        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.2.3-alpha.4 with updated integrity hash and compatibility range (<=0.2.3-alpha.4, minDsh 0.2.3-alpha.2)",
-        "Add opt-in /oauth/callback public passthrough toggle (oauthCallbackPublic / OAUTH_CALLBACK_PUBLIC, off by default in favor of manual callback paste) in 8 languages and fix trustProxy / publicHost status echo",
-        "Fix DeepSeek account OAuth sign-in and callback Host alignment end-to-end (PR #25): forward normalized loopback Host with strict 302 checks, preserve explicit ports on HTTP :80 / HTTPS localhost, and unwrap/acknowledge 0.2.3+ RemoteStreamItem frames",
-        "Add 8-language README documentation (zh / en / es / fr / de / ru / pt / ja) with automated version, tag, navigation, and relative-link consistency gates"
+        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.3.0-rc.1: adapt server auth-bypass patch for TokenLoginPeers / Device Hub (preventing multi-browser device recognition conflicts while keeping 0.2.3+ dual-generation online switch compatibility), and introduce compatibilityV2 (<0.4.0-0) while freezing legacy blocks",
+        "Add 1-click toggles for Official Optional & hidden DSH bundles in Admin Console: expose all 18 Linux-Web official optional bundles in 8 languages under Extensions & Plugins, including bundles hidden in DSH's native UI (LiveShare, SSH Exec Host, Worktree Tool, Session Search, and Ralph)",
+        "Add MCP Connector OAuth callback relay & opt-in public passthrough toggle: support /mcp/oauth/callback/<sha256> (Notion / Linear / custom OAuth MCP connectors) in /account/callback manual paste relay and add 8-language mcpOauthCallbackPublic (MCP_OAUTH_CALLBACK_PUBLIC, off by default) toggle in Gateway Settings",
+        "Harden reverse-proxy uploads, volume migration & snapshots: refresh header-wait timeout on streaming upload chunks for up-to-5-GiB DeepSeek chat import archives, re-exchange upstream cookies on WS 401, auto-migrate dsh-client-ui-environment -> dsh-client-ui-exec-host, prune retired 0.3.0 bundles, exclude cache/*.sqlite-shm from snapshots, and relocate SQLite markers across DSH_HOME restores"
       ]
     },
     "dshChangelogList": [
-      "新增实验性 Environment 插件（支持通过 SSH 在远端主机遵循沙箱策略运行工具）与实验性会话续跑插件",
-      "工作区菜单新增「归档所有会话」，大幅改善多会话与历史图片场景下的启动和加载性能及界面交互流畅度",
-      "IM 插件新增 Telegram 适配器（支持流式回复）、QQ 合并转发/附件解析及扫码创建/绑定飞书、QQ 机器人",
-      "模型提供方与 OAR 运行时统一升级至 pi-ai 1.8.0（Gemini 支持 xhigh 推理等级）；会话日志默认仅允许发往 DeepSeek 域名",
-      "拆分 dsh-session 至 SessionStore / SessionData，调整 React 模块加载与目录选择器 Slot Factory 组合机制，新增 dsh-upgrade-plugin 技能",
-      "改进 PTC 工具折叠展示、侧边会话派生体验，以及多项流式请求、弱网重连、公式排版与移动端输入法问题修复"
+      "内置默认挂载 DeepSeek 会话导入（支持从已登录账号云端导出或最大 5 GiB 压缩包磁盘暂存导入）并新增「聊天模式 (Chat)」预设",
+      "新增设备目录（Device Hub）与远程连接已登录设备管理：支持在线状态识别与远程撤销退出浏览器登录设备",
+      "工具执行环境全面更名为执行主机（exec-host）：支持独立复用连接传输文件、进度反馈及远端主机自动准备受管 Node 与 ripgrep",
+      "改进连接器与代码审阅体验：支持从 Codex / Claude Code 导入 MCP 服务器、未安装官方连接器详情预览、审阅行跟随与多状态筛选",
+      "增强侧栏终端与侧栏对话：支持接管 Agent 终端后一键交还输入权、会话拖入输入框引用、侧栏对话重命名/归档与运行状态指示",
+      "升级 Cordis 4.2.0、React 19 与 pi-ai 1.9.0 模型目录（Node 最低要求 24.22.3 / 26.13.1），新增 sdk-preset 配置、PTC disableNodeApi 隔离与 CodeMirror 文件内搜索预览"
     ]
   },
   "history": {
+    "1.0.3": {
+      "version": "1.0.3",
+      "releaseDate": "2026-12-05",
+      "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.3",
+      "changelog": "内置 DSH 核心升级至 0.2.3-alpha.4；新增 /oauth/callback 免鉴权自动回调直通开关并默认关闭（默认采用手动回调），修复 DeepSeek 账号 OAuth 登录与回调全链路 Host 不匹配问题（PR #25）；新增 8 语言 README 文档与多语言版本同步门禁",
+      "changelogList": [
+        "内置 DSH 核心升级至 @deepseek-ai/dsh@0.2.3-alpha.4：同步供应链哈希与兼容矩阵（上界扩展至 <=0.2.3-alpha.4，最低兼容基线保持 0.2.3-alpha.2）",
+        "新增 /oauth/callback 免鉴权回调直通开关（oauthCallbackPublic / OAUTH_CALLBACK_PUBLIC，默认关闭走手动粘贴回调），管理后台提供 8 语言开关并修复 trustProxy / publicHost 状态回显",
+        "修复 DeepSeek 账号 OAuth 登录与回调全链路 Host 不匹配问题（PR #25）：手动回调中继透传归一后的回环 Host 并严格以 302 判定兑换成功，修复 HTTP 80/HTTPS 本机访问登录 origin 丢端口及 0.2.3+ RemoteStreamItem 实时状态流解包与帧确认",
+        "新增 8 语言 README 文档与多语言版本同步门禁：在 i18n/ 提供 en / es / fr / de / ru / pt / ja 完整文档，版本同步门禁覆盖全部 8 份文档的标签、互链与相对路径完整性"
+      ],
+      "changelogI18n": {
+        "en": [
+          "Upgrade built-in DSH core to @deepseek-ai/dsh@0.2.3-alpha.4 with updated integrity hash and compatibility range (<=0.2.3-alpha.4, minDsh 0.2.3-alpha.2)",
+          "Add opt-in /oauth/callback public passthrough toggle (oauthCallbackPublic / OAUTH_CALLBACK_PUBLIC, off by default in favor of manual callback paste) in 8 languages and fix trustProxy / publicHost status echo",
+          "Fix DeepSeek account OAuth sign-in and callback Host alignment end-to-end (PR #25): forward normalized loopback Host with strict 302 checks, preserve explicit ports on HTTP :80 / HTTPS localhost, and unwrap/acknowledge 0.2.3+ RemoteStreamItem frames",
+          "Add 8-language README documentation (zh / en / es / fr / de / ru / pt / ja) with automated version, tag, navigation, and relative-link consistency gates"
+        ]
+      }
+    },
     "1.0.2": {
       "version": "1.0.2",
       "releaseDate": "2026-11-29",
@@ -213,7 +233,7 @@
         "message": "官方 0.1.7 起会话日志升级为 V4，且为单向迁移。降级到 0.1.6 及以下将无法读取已在 0.1.7 中新建或迁移的会话；如需回滚请连同数据卷快照一并恢复。"
       },
       {
-        "pattern": ">=0.3.0",
+        "pattern": ">=0.3.0-0",
         "level": "danger",
         "title": "底层协议重大重构 · 不再兼容在线切换",
         "message": "目标版本已跨入官方下一轮破坏性重构（0.3.0 及以上）。该版本线可能调整底层 RPC 与连接鉴权体系，当前容器底层镜像无法保证在线热切换成功。切勿在线强制切换，请重新拉取最新 Docker 镜像重新部署！",
@@ -241,12 +261,42 @@
         "message": "v1.0.0 套件最低支持 @deepseek-ai/dsh@0.2.3-alpha.2，低于该版本的旧引擎已停止支持并禁止在线切换。如需运行旧版引擎请使用 0.2.x 系列镜像。"
       },
       {
-        "pattern": ">=0.3.0",
+        "pattern": ">=0.3.0-0",
+        "level": "danger",
+        "kind": "breaking-major",
+        "action": "force-docker-pull",
+        "title": "底层连接鉴权模块重构 · 请更新容器镜像",
+        "message": "0.3.0 及以上已重构底层连接鉴权与设备目录模块（TokenLoginPeers / Device Hub），当前 v1.0.0~v1.0.3 镜像无法直接在线热切换，请拉取最新 v1.0.4+ Docker 镜像重新部署！"
+      }
+    ]
+  },
+  "compatibilityV2": {
+    "schema": 2,
+    "minDsh": "0.2.3-alpha.2",
+    "recommendedDsh": "0.3.0-rc.1",
+    "supportedDshRange": ">=0.2.3-alpha.2 <=0.3.0-rc.1",
+    "adaptedVersions": [
+      "0.3.0-rc.1",
+      "0.2.3-alpha.4",
+      "0.2.3-alpha.3",
+      "0.2.3-alpha.2"
+    ],
+    "rules": [
+      {
+        "pattern": "<0.2.3-alpha.2",
+        "level": "danger",
+        "kind": "engine-unsupported",
+        "action": "blocked-legacy",
+        "title": "不再支持的旧版 DSH 引擎",
+        "message": "v1.0.0+ 套件最低支持 @deepseek-ai/dsh@0.2.3-alpha.2，低于该版本的旧引擎已停止支持并禁止在线切换。如需运行旧版引擎请使用 0.2.x 系列镜像。"
+      },
+      {
+        "pattern": ">=0.4.0-0",
         "level": "danger",
         "kind": "breaking-major",
         "action": "force-docker-pull",
         "title": "底层协议重大重构 · 不再兼容在线切换",
-        "message": "目标版本已跨入官方下一轮破坏性重构（0.3.0 及以上）。该版本线可能调整底层 RPC 与连接鉴权体系，当前容器底层镜像无法保证在线热切换成功。切勿在线强制切换，请重新拉取最新 Docker 镜像重新部署！"
+        "message": "目标版本已跨入官方下一轮破坏性重构（0.4.0 及以上）。该版本线可能调整底层 RPC 与连接鉴权体系，当前容器底层镜像无法保证在线热切换成功。切勿在线强制切换，请重新拉取最新 Docker 镜像重新部署！"
       }
     ]
   }

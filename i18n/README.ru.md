@@ -7,14 +7,14 @@
 Готовый контейнерный пакет для [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)<br>
 Единый защищённый шлюз · Панель управления в едином стиле DSH · Виртуальный рабочий стол · Снимки конфигурации — запуск одной командой.
 
-[![Suite](https://img.shields.io/badge/Suite-v1.0.3-111827?style=flat-square)](../CHANGELOG.md)
+[![Suite](https://img.shields.io/badge/Suite-v1.0.4-111827?style=flat-square)](../CHANGELOG.md)
 [![DSH Engine](https://img.shields.io/badge/DSH_Engine-%E2%89%A5_0.2.3--alpha.2-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases)
 [![Node.js](https://img.shields.io/badge/Node.js-24.22.3-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Debian](https://img.shields.io/badge/Debian-13_Trixie-A81D33?style=flat-square&logo=debian&logoColor=white)](https://www.debian.org/)
 [![Arch](https://img.shields.io/badge/Arch-amd64_%C2%B7_arm64_(mini)-6B7280?style=flat-square)](#variants)
 [![GHCR](https://img.shields.io/badge/GHCR-deepseek--harness--docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://github.com/misaka-link/deepseek-harness-docker/pkgs/container/deepseek-harness-docker)
 
-Версия пакета `1.0.3` ｜ Совместимо с официальным ядром DSH `>= 0.2.3-alpha.2` (встроено `0.2.3-alpha.4`)
+Версия пакета `1.0.4` ｜ Совместимо с официальным ядром DSH `>= 0.2.3-alpha.2` (встроено `0.3.0-rc.1`)
 
 **[Варианты образов](#variants)** · **[Быстрый старт](#quick-start)** · **[Скриншоты](#screenshots)** · **[Переменные окружения](#env-vars)** · **[Продвинутое развёртывание](#advanced)** · **[История изменений](#changelog)**
 
@@ -75,10 +75,10 @@
 
 | Вариант | Плавающий тег | Фиксация версии пакета | Фиксация версии DSH | Псевдонимы | Архитектуры |
 |---|---|---|---|---|---|
-| Standard | `:latest` | `:1.0.3` · `:v1.0.3` | `:0.2.3-alpha.4` · `:dsh-0.2.3-alpha.4` | `:standard` · `:latest-standard` | `linux/amd64` |
-| Market | `:latest-market` | `:1.0.3-market` · `:v1.0.3-market` | `:0.2.3-alpha.4-market` · `:dsh-0.2.3-alpha.4-market` | `:market` | `linux/amd64` |
-| Full | `:latest-full` | `:1.0.3-full` · `:v1.0.3-full` | `:0.2.3-alpha.4-full` · `:dsh-0.2.3-alpha.4-full` | `:full` | `linux/amd64` |
-| Mini | `:latest-mini` | `:1.0.3-mini` · `:v1.0.3-mini` | `:0.2.3-alpha.4-mini` · `:dsh-0.2.3-alpha.4-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
+| Standard | `:latest` | `:1.0.4` · `:v1.0.4` | `:0.3.0-rc.1` · `:dsh-0.3.0-rc.1` | `:standard` · `:latest-standard` | `linux/amd64` |
+| Market | `:latest-market` | `:1.0.4-market` · `:v1.0.4-market` | `:0.3.0-rc.1-market` · `:dsh-0.3.0-rc.1-market` | `:market` | `linux/amd64` |
+| Full | `:latest-full` | `:1.0.4-full` · `:v1.0.4-full` | `:0.3.0-rc.1-full` · `:dsh-0.3.0-rc.1-full` | `:full` | `linux/amd64` |
+| Mini | `:latest-mini` | `:1.0.4-mini` · `:v1.0.4-mini` | `:0.3.0-rc.1-mini` · `:dsh-0.3.0-rc.1-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
 
 Базовые образы: Standard / Market / Mini используют `node:24.22.3-trixie-slim`, Full использует `node:24.22.3-trixie`.
 
@@ -111,7 +111,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest
 ```
 
-<sub>Фиксация версии: `:1.0.3` или `:0.2.3-alpha.4`</sub>
+<sub>Фиксация версии: `:1.0.4` или `:0.3.0-rc.1`</sub>
 
 <details>
 <summary><b>Market</b> (<code>:latest-market</code>) · Предустановлены <code>dshmarket</code> и плагин глубины размышлений</summary>
@@ -130,7 +130,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-market
 ```
 
-<sub>Фиксация версии: `:1.0.3-market` или `:0.2.3-alpha.4-market`</sub>
+<sub>Фиксация версии: `:1.0.4-market` или `:0.3.0-rc.1-market`</sub>
 
 </details>
 
@@ -151,7 +151,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-full
 ```
 
-<sub>Фиксация версии: `:1.0.3-full` или `:0.2.3-alpha.4-full`</sub>
+<sub>Фиксация версии: `:1.0.4-full` или `:0.3.0-rc.1-full`</sub>
 
 </details>
 
@@ -171,7 +171,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-mini
 ```
 
-<sub>Образ Mini не содержит Chromium — **монтировать `./data/browser` не нужно**. Фиксация версии: `:1.0.3-mini` или `:0.2.3-alpha.4-mini`</sub>
+<sub>Образ Mini не содержит Chromium — **монтировать `./data/browser` не нужно**. Фиксация версии: `:1.0.4-mini` или `:0.3.0-rc.1-mini`</sub>
 
 </details>
 
@@ -214,7 +214,7 @@ docker compose up -d
 
 ### Рабочее пространство и проверка доступа
 
-| Проверка доступа и мастер настройки | Официальный интерфейс DSH Web (`0.2.3-alpha.4`) |
+| Проверка доступа и мастер настройки | Официальный интерфейс DSH Web (`0.3.0-rc.1`) |
 | :---: | :---: |
 | ![Проверка доступа](../doc/01-login-auth.png) | ![Интерфейс DSH Web](../doc/02-dsh-web.png) |
 | При отсутствии пароля открывает мастер `/setup` (8 языков и тёмная тема) | Прозрачное потоковое сжатие и автоматический переход на `wss://` при HTTPS |
@@ -345,7 +345,7 @@ OAuth платформы DeepSeek принимает только `localhost` в
 
 ### Узлы ARM64
 
-Вариант `mini` (`:latest-mini` / `:1.0.3-mini`) поставляется с мультиархитектурным манифестом `linux/amd64` + `linux/arm64` для Apple Silicon, Raspberry Pi, RK3588 и ARM64-серверов:
+Вариант `mini` (`:latest-mini` / `:1.0.4-mini`) поставляется с мультиархитектурным манифестом `linux/amd64` + `linux/arm64` для Apple Silicon, Raspberry Pi, RK3588 и ARM64-серверов:
 
 ```bash
 docker image inspect ghcr.io/misaka-link/deepseek-harness-docker:latest-mini -f '{{.Architecture}}'
@@ -360,6 +360,13 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 
 ## История изменений (последние 3 версии)
 
+### v1.0.4
+
+- **Встроенное ядро DSH обновлено до `@deepseek-ai/dsh@0.3.0-rc.1`**: Обновлён хеш целостности, введена матрица `compatibilityV2` (порог `<0.4.0-0`) с заморозкой старых блоков для прежних контейнеров, адаптирован патч `auth-bypass` под `TokenLoginPeers` / `Device Hub` без конфликтов устройств.
+- **Переключатели в один клик для официальных опциональных и скрытых расширений DSH**: Добавлена категория **Официальные** на 8 языках для управления всеми 18 официальными пакетами Linux Web, включая скрытые в интерфейсе DSH (**LiveShare**, **SSH Exec Host**, **Worktree Tool**, **Session Search** и **Ralph**).
+- **Пересылка OAuth callback и переключатель прямого пропуска для MCP-коннекторов**: `/account/callback` теперь принимает `/mcp/oauth/callback/<sha256>` (Notion / Linear), а в настройках шлюза добавлен переключатель `mcpOauthCallbackPublic` (`MCP_OAUTH_CALLBACK_PUBLIC`, по умолчанию выключен).
+- **Защита крупных потоковых загрузок, миграция томов и улучшение снимков**: Продление таймаута прокси при потоковой загрузке архивов импорта чатов до 5 ГиБ, переобмен cookie при WebSocket `401`, авто-миграция `dsh-client-ui-environment` -> `dsh-client-ui-exec-host`, очистка удалённых пакетов `0.3.0` и перепривязка путей SQLite при восстановлении между разными `DSH_HOME`.
+
 ### v1.0.3
 
 - **Встроенное ядро DSH обновлено до `@deepseek-ai/dsh@0.2.3-alpha.4`**: Синхронизированы хеш целостности, матрица совместимости (верхняя граница `<=0.2.3-alpha.4`, минимальный порог `0.2.3-alpha.2`) и резервная версия встроенного помощника.
@@ -372,12 +379,6 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 - **По умолчанию отключено всплывающее окно восстановления после сбоя Chromium**: Инжектируется флаг `--hide-crash-restore-bubble`, при запуске/остановке очищаются неактивные блокировки `Singleton*` и атомарно сбрасываются флаги аварийного завершения профиля.
 - **Вырезка нативных бинарников LibreOffice в варианте `mini`**: Автоматическое удаление бинарных файлов `libreoffice-kit-linux-{x64,arm64}-glibc` на этапе сборки `mini` сократило распакованный объём до `~1.87 GB`.
 - **Очистка устаревших пакетов и защита метаданных версий**: Добавлено автоматическое удаление выведенных из эксплуатации пакетов `0.2.3-alpha.3` и исправлено ложное предупреждение о «несовместимости» из-за устаревшего удалённого `version.json` той же версии пакета.
-
-### v1.0.1
-
-- **Исправлено ложное уведомление «Доступна новая версия» при клонировании старых конфигураций контейнера (#24)**: `DSH_SUITE_VERSION` сверяется с запечённым в образ `gateway/package.json#version`, при расхождении используется реальная версия образа и выводится предупреждение на 8 языках с подсказкой `--force-recreate`.
-- **Добавлены боковой гид и иконка сортировки вкладок для контейнерного браузера**: Для `dsh-browser-desktop` добавлены стабильный `guide.id` и векторная иконка `36×36`.
-- **Совместимость с классическим `docker build` (без BuildKit)**: Из `Dockerfile` удалён синтаксис heredoc, требовавший BuildKit.
 
 Полный журнал изменений ведётся в [CHANGELOG.md](../CHANGELOG.md) (на китайском языке); история версий `0.x` сохранена в ветке `low`.
 

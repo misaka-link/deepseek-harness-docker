@@ -55,7 +55,7 @@ async function installVersion(manager, version, onProgress, onLog, options = {})
   }
   version = normalizedVersion;
 
-  // 硬闸门：在安装/归档切换前强制执行 v1 兼容策略（< 0.2.3-alpha.2 与 >= 0.3.0 硬阻断）
+  // 硬闸门：在安装/归档切换前强制执行兼容策略（< 0.2.3-alpha.2 与 >= 0.4.0-0 硬阻断）
   const compatEval = versionService.evaluateTargetVersion(version);
   if (compatEval.level === 'danger') {
     const errorCode = compatEval.kind === 'engine-unsupported'
@@ -525,7 +525,7 @@ async function restoreRollbackPoint(manager, onProgress = () => {}, onLog = () =
     return { ok: false, errorCode: 'ROLLBACK_BUSY', error: '已有任务正在进行中，请稍候' };
   }
 
-  // 前置校验回滚点版本下限（绝不还原 < 0.2.3-alpha.2 或 >= 0.3.0 的回滚点）
+  // 前置校验回滚点版本兼容性（由 evaluateTargetVersion 依据当前兼容矩阵拦截不兼容版本）
   const preCheck = getRollbackPoint(false);
   if (!preCheck.exists) {
     return { ok: false, errorCode: 'ROLLBACK_NOT_FOUND', error: '回滚点备件不存在，无法就地还原' };
