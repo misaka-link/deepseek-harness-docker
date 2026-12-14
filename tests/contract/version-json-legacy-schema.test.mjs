@@ -81,8 +81,8 @@ check('v0.2.16 解析器将 0.2.2-rc.5 判定为 success（绝不误报 danger�
   assert.equal(res.isAdapted, true);
 });
 
-check('v0.2.16 解析器将 0.3.0-rc.1 与 0.3.0 均判定为 danger (force-docker-pull)', () => {
-  for (const v of ['0.3.0-rc.1', '0.3.0']) {
+check('v0.2.16 解析器将 0.3.0-rc.1 / 0.3.0-rc.2 与 0.3.0 均判定为 danger (force-docker-pull)', () => {
+  for (const v of ['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0']) {
     const res = evaluateLegacyV0216(v, versionJson);
     assert.equal(res.level, 'danger', `${v} level`);
     assert.equal(res.action, 'force-docker-pull', `${v} action`);
@@ -96,7 +96,7 @@ check('v1.0.0~v1.0.3 解析器读取冻结的 compatibilityV1 时保留 0.2.3-al
     assert.equal(res.level, 'success', `${v} level`);
     assert.equal(res.isAdapted, true, `${v} isAdapted`);
   }
-  for (const v of ['0.3.0-rc.1', '0.3.0']) {
+  for (const v of ['0.3.0-rc.1', '0.3.0-rc.2', '0.3.0']) {
     const res = versionService.evaluateTargetVersion(v, v1OnlyMeta);
     assert.equal(res.level, 'danger', `${v} level`);
     assert.equal(res.action, 'force-docker-pull', `${v} action`);
@@ -117,8 +117,8 @@ check('所有低于 0.2.3-alpha.2 的旧引擎均返回 danger + engine-unsuppor
   }
 });
 
-check('0.3.0-rc.1 与 0.2.3-alpha.2..4 均判定为 success + adapted；0.3.0 GA / 0.3.1 判定为 warning + unadapted（支持在线切换）', () => {
-  for (const v of ['0.3.0-rc.1', '0.2.3-alpha.4', '0.2.3-alpha.3', '0.2.3-alpha.2']) {
+check('0.3.0-rc.2 / 0.3.0-rc.1 与 0.2.3-alpha.2..4 均判定为 success + adapted；0.3.0 GA / 0.3.1 判定为 warning + unadapted（支持在线切换）', () => {
+  for (const v of ['0.3.0-rc.2', '0.3.0-rc.1', '0.2.3-alpha.4', '0.2.3-alpha.3', '0.2.3-alpha.2']) {
     const adapted = versionService.evaluateTargetVersion(v, versionJson);
     assert.equal(adapted.level, 'success', `${v} level`);
     assert.equal(adapted.kind, 'adapted', `${v} kind`);

@@ -36,7 +36,13 @@ const CORE_PACKAGES = new Set([
 
 const SUPPORTED_UI_LOCALES = ['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt'];
 const NON_WEB_OFFICIAL_BUNDLES = new Set([
-  '@deepseek-ai/dsh-cua-mcp'
+  '@deepseek-ai/dsh-cua-mcp',
+  '@deepseek-ai/dsh-cua-bundle',
+  '@deepseek-ai/dsh-headless',
+  '@deepseek-ai/dsh-sdk-app',
+  '@deepseek-ai/dsh-sdk-preset',
+  '@deepseek-ai/dsh-acp-app',
+  '@deepseek-ai/dsh-sdk-minimal'
 ]);
 
 function resolveDshCoreScopeDirs() {
@@ -94,7 +100,7 @@ function readOfficialBundleI18n(bundleDir, fallbackDesc = '') {
 
 function discoverOfficialOptionalBundles(preferredLocale = 'zh') {
   const supported = new Map();
-  const unsupported = new Set();
+  const unsupported = new Set(NON_WEB_OFFICIAL_BUNDLES);
   const scopeDirs = resolveDshCoreScopeDirs();
   if (scopeDirs.length === 0) return { supported, unsupported };
 
@@ -113,8 +119,8 @@ function discoverOfficialOptionalBundles(preferredLocale = 'zh') {
   const hiddenSet = new Set(extractConstPackageList(src, 'HIDDEN_BUNDLES'));
   const desktopOnlySet = new Set(extractConstPackageList(src, 'DESKTOP_ONLY_BUNDLES'));
   const retiredSet = new Set(extractConstPackageList(src, 'RETIRED_BUNDLES'));
-  for (const retiredName of retiredSet) {
-    if (!CORE_PACKAGES.has(retiredName)) unsupported.add(retiredName);
+  for (const blockedName of [...retiredSet, ...desktopOnlySet]) {
+    if (!CORE_PACKAGES.has(blockedName)) unsupported.add(blockedName);
   }
 
   const lang = SUPPORTED_UI_LOCALES.includes(preferredLocale) ? preferredLocale : 'zh';

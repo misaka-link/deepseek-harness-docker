@@ -185,15 +185,13 @@ try {
     }, null, 2)
   );
 
-  // 构造官方目录与 4 个代表性 bundle（含默认隐藏的 liveshare & exec-host，以及平台受限的 cua-bundle）
+  // 构造 0.3.0-rc.2 官方目录与代表性 bundle（含默认隐藏的 liveshare & exec-host；cua-bundle 与 cua-mcp 已移出 OPTIONAL_BUNDLES）
   const officialDir = path.join(coreScopeB, 'dsh-official-bundles', 'lib');
   fs.mkdirSync(officialDir, { recursive: true });
   fs.writeFileSync(
     path.join(officialDir, 'index.js'),
     [
       'const OPTIONAL_BUNDLES = [',
-      '  "@deepseek-ai/dsh-cua-bundle",',
-      '  "@deepseek-ai/dsh-cua-mcp",',
       '  "@deepseek-ai/dsh-office-frame-forwarding-bundle",',
       '  "@deepseek-ai/dsh-experimental-liveshare",',
       '  "@deepseek-ai/dsh-client-ui-exec-host",',
@@ -336,6 +334,14 @@ try {
     await check('B3. installPlugin 拦截不支持/已退役官方包、对合法官方可选包委托启用且不污染 dependencies、停用官方 worktree 不误删 ui-workspace', async () => {
       await assert.rejects(
         () => pluginManager.installPlugin('@deepseek-ai/dsh-cua-mcp'),
+        (err) => err && err.errorCode === 'CAPABILITY_UNAVAILABLE'
+      );
+      await assert.rejects(
+        () => pluginManager.installPlugin('@deepseek-ai/dsh-cua-bundle'),
+        (err) => err && err.errorCode === 'CAPABILITY_UNAVAILABLE'
+      );
+      await assert.rejects(
+        () => pluginManager.togglePlugin('@deepseek-ai/dsh-headless', true),
         (err) => err && err.errorCode === 'CAPABILITY_UNAVAILABLE'
       );
       await assert.rejects(
@@ -547,8 +553,8 @@ try {
           autoHealEnabled: true,
           maxAutoHealPerBoot: 5,
           getStatus: () => ({ ready: true, running: true }),
-          getCurrentVersion: () => '0.3.0-rc.1',
-          fetchAvailableVersions: async () => ({ ok: true, current: '0.3.0-rc.1', versions: ['0.3.0-rc.1', '0.2.3-alpha.4'] }),
+          getCurrentVersion: () => '0.3.0-rc.2',
+          fetchAvailableVersions: async () => ({ ok: true, current: '0.3.0-rc.2', versions: ['0.3.0-rc.2', '0.3.0-rc.1', '0.2.3-alpha.4'] }),
           setAutoHeal: () => {},
           stop: async () => {}
         },
@@ -566,7 +572,8 @@ try {
         headers: { Authorization: `Bearer ${authToken}` }
       })).json();
       assert.equal(dv.compatibility?.schema, 2);
-      assert.equal(dv.compatibility?.recommendedDsh, '0.3.0-rc.1');
+      assert.equal(dv.compatibility?.recommendedDsh, '0.3.0-rc.2');
+      assert.equal(dv.versionEvaluations?.['0.3.0-rc.2']?.kind, 'adapted');
       assert.equal(dv.versionEvaluations?.['0.3.0-rc.1']?.kind, 'adapted');
 
       const stBefore = await (await fetch(`http://127.0.0.1:${portLocked}/admin/api/status`, {

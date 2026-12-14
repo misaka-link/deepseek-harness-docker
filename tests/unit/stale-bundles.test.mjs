@@ -90,9 +90,10 @@ try {
         '@deepseek-ai/dsh-tool-environment',
         '@deepseek-ai/dsh-fs-env',
         '@deepseek-ai/dsh-client-ui-rewind',
-        '@deepseek-ai/dsh-personalized-recommendations'
+        '@deepseek-ai/dsh-personalized-recommendations',
+        '@deepseek-ai/dsh-cua-bundle'
       ].every((n) => KNOWN_REMOVED_BUNDLES.includes(n)),
-      'A5. 0.3.0-rc.1 退役/更名包均在已知下线清单中'
+      'A5. 0.3.0-rc.1 / rc.2 退役/更名包均在已知下线清单中'
     );
   }
 

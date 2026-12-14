@@ -31,9 +31,10 @@ eq(satisfiesRange('v0.2.3-alpha.2', RANGE), true, 'v0.2.3-alpha.2 IN');
 eq(satisfiesRange('0.2.3-alpha.3', RANGE), true, '0.2.3-alpha.3 IN');
 eq(satisfiesRange('0.2.3-alpha.4', RANGE), true, '0.2.3-alpha.4 IN');
 eq(satisfiesRange('0.3.0-rc.1', RANGE), true, '0.3.0-rc.1 IN');
+eq(satisfiesRange('0.3.0-rc.2', RANGE), true, '0.3.0-rc.2 IN');
 eq(satisfiesRange('0.2.3-alpha.1', RANGE), false, '0.2.3-alpha.1 OUT（低于下限）');
 eq(satisfiesRange('0.2.2-rc.5', RANGE), false, '0.2.2-rc.5 OUT（低于下限）');
-eq(satisfiesRange('0.3.0-rc.2', RANGE), false, '0.3.0-rc.2 OUT（高于当前上界）');
+eq(satisfiesRange('0.3.0-rc.3', RANGE), false, '0.3.0-rc.3 OUT（高于当前上界）');
 eq(satisfiesRange('0.3.0', RANGE), false, '0.3.0 OUT（高于当前上界）');
 eq(satisfiesRange('0.4.0', RANGE), false, '0.4.0 OUT');
 eq(satisfiesRange('not-a-version', RANGE), false, '非法版本号 -> false');
@@ -58,9 +59,13 @@ const rPrev = versionService.evaluateTargetVersion('0.2.3-alpha.4');
 eq(rPrev.level, 'success', '0.2.3-alpha.4 -> success');
 eq(rPrev.isAdapted, true, '0.2.3-alpha.4 -> isAdapted=true');
 
-const rLatest = versionService.evaluateTargetVersion('0.3.0-rc.1');
-eq(rLatest.level, 'success', '0.3.0-rc.1 -> success');
-eq(rLatest.isAdapted, true, '0.3.0-rc.1 -> isAdapted=true');
+const rPrevRc = versionService.evaluateTargetVersion('0.3.0-rc.1');
+eq(rPrevRc.level, 'success', '0.3.0-rc.1 -> success');
+eq(rPrevRc.isAdapted, true, '0.3.0-rc.1 -> isAdapted=true');
+
+const rLatest = versionService.evaluateTargetVersion('0.3.0-rc.2');
+eq(rLatest.level, 'success', '0.3.0-rc.2 -> success');
+eq(rLatest.isAdapted, true, '0.3.0-rc.2 -> isAdapted=true');
 
 const rUnadapted = versionService.evaluateTargetVersion('0.3.0');
 eq(rUnadapted.level, 'warning', '0.3.0 -> warning (unadapted)');

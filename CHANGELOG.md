@@ -4,6 +4,14 @@
 
 ---
 
+## [v1.0.5] - 2026-12-14
+
+### 新增特性与优化
+- **内置 DSH 核心升级至 `@deepseek-ai/dsh@0.3.0-rc.2`**：同步更新供应链 SHA-512 完整性哈希、内置容器助手默认回退版本与 `compatibilityV2` 版本兼容矩阵（推荐版本与上界更新为 `<=0.3.0-rc.2`）。
+
+### 缺陷修复
+- **适配 `0.3.0-rc.2` 官方拓展目录变更**：将上游已退役并移入内置插件配置的 `@deepseek-ai/dsh-cua-bundle` 纳入存量数据卷幽灵 bundle 自动清理清单；管理控制台插件管理器在加载官方目录前常驻拦截非 Web Profile 模板包（`@deepseek-ai/dsh-cua-mcp`、`dsh-headless`、`dsh-sdk-*`、`dsh-acp-app`）与已退役包，避免移出 `OPTIONAL_BUNDLES` 后被误装入 Web Profile。
+
 ## [v1.0.4] - 2026-12-12
 
 ### 新增特性与优化

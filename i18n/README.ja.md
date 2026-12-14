@@ -7,14 +7,14 @@
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) をすぐ使えるオールインワン Docker スイート<br>
 統合セキュアゲートウェイ · DSH 統一デザイン管理コンソール · コンテナ仮想デスクトップ · 設定スナップショットをワンコマンドで起動。
 
-[![Suite](https://img.shields.io/badge/Suite-v1.0.4-111827?style=flat-square)](../CHANGELOG.md)
+[![Suite](https://img.shields.io/badge/Suite-v1.0.5-111827?style=flat-square)](../CHANGELOG.md)
 [![DSH Engine](https://img.shields.io/badge/DSH_Engine-%E2%89%A5_0.2.3--alpha.2-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases)
 [![Node.js](https://img.shields.io/badge/Node.js-24.22.3-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Debian](https://img.shields.io/badge/Debian-13_Trixie-A81D33?style=flat-square&logo=debian&logoColor=white)](https://www.debian.org/)
 [![Arch](https://img.shields.io/badge/Arch-amd64_%C2%B7_arm64_(mini)-6B7280?style=flat-square)](#variants)
 [![GHCR](https://img.shields.io/badge/GHCR-deepseek--harness--docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://github.com/misaka-link/deepseek-harness-docker/pkgs/container/deepseek-harness-docker)
 
-スイートバージョン `1.0.4` ｜ 公式 DSH コア `>= 0.2.3-alpha.2` 対応（同梱 `0.3.0-rc.1`）
+スイートバージョン `1.0.5` ｜ 公式 DSH コア `>= 0.2.3-alpha.2` 対応（同梱 `0.3.0-rc.2`）
 
 **[イメージ比較](#variants)** · **[クイックスタート](#quick-start)** · **[画面プレビュー](#screenshots)** · **[環境変数](#env-vars)** · **[高度なデプロイ](#advanced)** · **[更新履歴](#changelog)**
 
@@ -75,10 +75,10 @@
 
 | バリアント | フローティング | スイートバージョン固定 | 同梱 DSH バージョン固定 | エイリアス | アーキテクチャ |
 |---|---|---|---|---|---|
-| Standard | `:latest` | `:1.0.4` · `:v1.0.4` | `:0.3.0-rc.1` · `:dsh-0.3.0-rc.1` | `:standard` · `:latest-standard` | `linux/amd64` |
-| Market | `:latest-market` | `:1.0.4-market` · `:v1.0.4-market` | `:0.3.0-rc.1-market` · `:dsh-0.3.0-rc.1-market` | `:market` | `linux/amd64` |
-| Full | `:latest-full` | `:1.0.4-full` · `:v1.0.4-full` | `:0.3.0-rc.1-full` · `:dsh-0.3.0-rc.1-full` | `:full` | `linux/amd64` |
-| Mini | `:latest-mini` | `:1.0.4-mini` · `:v1.0.4-mini` | `:0.3.0-rc.1-mini` · `:dsh-0.3.0-rc.1-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
+| Standard | `:latest` | `:1.0.5` · `:v1.0.5` | `:0.3.0-rc.2` · `:dsh-0.3.0-rc.2` | `:standard` · `:latest-standard` | `linux/amd64` |
+| Market | `:latest-market` | `:1.0.5-market` · `:v1.0.5-market` | `:0.3.0-rc.2-market` · `:dsh-0.3.0-rc.2-market` | `:market` | `linux/amd64` |
+| Full | `:latest-full` | `:1.0.5-full` · `:v1.0.5-full` | `:0.3.0-rc.2-full` · `:dsh-0.3.0-rc.2-full` | `:full` | `linux/amd64` |
+| Mini | `:latest-mini` | `:1.0.5-mini` · `:v1.0.5-mini` | `:0.3.0-rc.2-mini` · `:dsh-0.3.0-rc.2-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
 
 ベースイメージ：Standard / Market / Mini は `node:24.22.3-trixie-slim`、Full は `node:24.22.3-trixie`。
 
@@ -111,7 +111,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest
 ```
 
-<sub>バージョン固定：`:1.0.4` または `:0.3.0-rc.1`</sub>
+<sub>バージョン固定：`:1.0.5` または `:0.3.0-rc.2`</sub>
 
 <details>
 <summary><b>Market（ストア同梱版）</b>（<code>:latest-market</code>）· <code>dshmarket</code> と思考強度プラグインをプリインストール</summary>
@@ -130,7 +130,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-market
 ```
 
-<sub>バージョン固定：`:1.0.4-market` または `:0.3.0-rc.1-market`</sub>
+<sub>バージョン固定：`:1.0.5-market` または `:0.3.0-rc.2-market`</sub>
 
 </details>
 
@@ -151,7 +151,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-full
 ```
 
-<sub>バージョン固定：`:1.0.4-full` または `:0.3.0-rc.1-full`</sub>
+<sub>バージョン固定：`:1.0.5-full` または `:0.3.0-rc.2-full`</sub>
 
 </details>
 
@@ -171,7 +171,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-mini
 ```
 
-<sub>Mini には Chromium が含まれないため、**`./data/browser` のマウントは不要**です。バージョン固定：`:1.0.4-mini` または `:0.3.0-rc.1-mini`</sub>
+<sub>Mini には Chromium が含まれないため、**`./data/browser` のマウントは不要**です。バージョン固定：`:1.0.5-mini` または `:0.3.0-rc.2-mini`</sub>
 
 </details>
 
@@ -214,7 +214,7 @@ docker compose up -d
 
 ### ワークスペースとアクセス認証
 
-| アクセス認証・初期設定ウィザード | 公式 DSH Web ワークスペース（`0.3.0-rc.1`） |
+| アクセス認証・初期設定ウィザード | 公式 DSH Web ワークスペース（`0.3.0-rc.2`） |
 | :---: | :---: |
 | ![アクセス認証](../doc/01-login-auth.png) | ![DSH Web ワークスペース](../doc/02-dsh-web.png) |
 | パスコード未設定時は `/setup` ウィザードを表示（8 言語・ダークモード対応） | ネイティブ圧縮ストリーミング透過、HTTPS 環境では自動で `wss://` へ昇格 |
@@ -345,7 +345,7 @@ DeepSeek プラットフォームの OAuth は `localhost` コールバックの
 
 ### ARM64 ホスト
 
-`mini` バリアント（`:latest-mini` / `:1.0.4-mini`）のみ `linux/amd64` + `linux/arm64` マルチアーキテクチャ Manifest を提供しており、Apple Silicon、Raspberry Pi、RK3588 などの ARM64 環境でそのまま動作します：
+`mini` バリアント（`:latest-mini` / `:1.0.5-mini`）のみ `linux/amd64` + `linux/arm64` マルチアーキテクチャ Manifest を提供しており、Apple Silicon、Raspberry Pi、RK3588 などの ARM64 環境でそのまま動作します：
 
 ```bash
 docker image inspect ghcr.io/misaka-link/deepseek-harness-docker:latest-mini -f '{{.Architecture}}'
@@ -360,6 +360,11 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 
 ## 更新履歴（直近 3 バージョン）
 
+### v1.0.5
+
+- **同梱 DSH コアを `@deepseek-ai/dsh@0.3.0-rc.2` に更新**：サプライチェーン SHA-512 ハッシュ、内蔵ヘルパーのフォールバックバージョン、および `compatibilityV2` 互換マトリクス（上限 `<=0.3.0-rc.2`）を同期。
+- **`0.3.0-rc.2` の公式バンドル一覧変更に対応**：上流で廃止された `@deepseek-ai/dsh-cua-bundle` を起動時の廃止バンドル自動クリーンアップ対象に追加し、管理画面プラグインマネージャで非 Web プロファイルテンプレート（`dsh-cua-mcp`・`dsh-headless`・`dsh-sdk-*`・`dsh-acp-app`）および廃止パッケージを常時ガード。
+
 ### v1.0.4
 
 - **同梱 DSH コアを `@deepseek-ai/dsh@0.3.0-rc.1` に更新**：サプライチェーンハッシュを更新し、旧コンテナ保護のため旧互換ブロックを凍結したまま `compatibilityV2`（上限 `<0.4.0-0`）を導入。新設の `TokenLoginPeers` / `Device Hub` 向けに `auth-bypass` を対応させ、複数ブラウザ間のデバイス競合を防止しつつ `0.2.3+` とのオンライン切替互換を維持。
@@ -372,13 +377,6 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 - **同梱 DSH コアを `@deepseek-ai/dsh@0.2.3-alpha.4` に更新**：サプライチェーンハッシュと互換マトリクス（上限 `<=0.2.3-alpha.4`、下限 `0.2.3-alpha.2`）および内蔵ヘルパークライアントのフォールバックバージョンを同期。
 - **DeepSeek アカウントの OAuth ログインおよびコールバックにおける `Host` 不一致を修正（PR #25）**：`oauthCallbackPublic`（`OAUTH_CALLBACK_PUBLIC`、既定オフで手動貼り付け優先）スイッチを追加し、正規化したループバック `Host` を転送・ `302` で厳密判定。HTTP `:80` / ローカル HTTPS でのポート欠落および `0.2.3+` アカウント状態ストリームの展開を修正。
 - **8 言語 README ドキュメントと多言語バージョン同期ゲートを追加**：`i18n/` に `en` / `es` / `fr` / `de` / `ru` / `pt` / `ja` 版を整備し、バージョン・タグ・ナビゲーション・相対リンクを自動検証。
-
-### v1.0.2
-
-- **同梱 DSH コアを `@deepseek-ai/dsh@0.2.3-alpha.3` に更新**：サプライチェーンハッシュと互換マトリクス（上限 `<=0.2.3-alpha.3`、下限 `0.2.3-alpha.2`）を更新。`standard` / `market` / `full` で Linux ネイティブ LibreOffice ドキュメントエンジン、音声認識・読み上げ（TTS）、コネクタ管理画面に標準対応。
-- **コンテナ Chromium のクラッシュ復元バブルをデフォルトで無効化**：`--hide-crash-restore-bubble` を既定注入し、ブラウザ起動・停止時に非アクティブな `Singleton*` ロックの削除と永続プロファイルの異常終了フラグのリセットを自動実行。
-- **`mini` バリアントの LibreOffice ネイティブバイナリ削減**：ビルド時に `libreoffice-kit-linux-{x64,arm64}-glibc` のバイナリを削減しつつパッケージ殻を保持し、`mini` の展開サイズを約 `1.87 GB` まで縮小。
-- **廃止パッケージの自動整理とバージョンメタデータ強化**：`0.2.3-alpha.3` で廃止されたパッケージを起動時クリーンアップ対象に追加し、同一スイートバージョンの古いリモート `version.json` による「未対応」誤検知を修正。
 
 完全な変更履歴は [CHANGELOG.md](../CHANGELOG.md)（中国語）を参照してください。`0.x` 系の履歴は `low` ブランチにアーカイブされています。
 

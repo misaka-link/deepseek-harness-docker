@@ -11,43 +11,57 @@
   },
   "supply": {
     "pnpmVersion": "12.5.1",
-    "dshVersion": "0.3.0-rc.1",
-    "dshIntegrity": "sha512-phmaf91dmom0fQ7aHhLz37fV8jl6NAbpZYCUd3/g8AJ6ifwRvly5bWRr9nzgoAFPJ/n0SGiGgJG9ksaSLmWPKA==",
+    "dshVersion": "0.3.0-rc.2",
+    "dshIntegrity": "sha512-BJ0uIr5IzKTt3ngON6wwzl1SNTTmU4PMFmPO3lpaxOGgfk7Mrk765Xie+Wptmm7lK9wWVs004+iVaTmuPkAM/A==",
     "marketPlugins": {
       "dshmarket": "latest",
       "@hytime/dsh-thinking-effort": "latest"
     },
-    "note": "供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件配置为 latest，每次构建拉取最新社区版本。dshVersion 0.3.0-rc.1 来源 npm dist-tag next。"
+    "note": "供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件配置为 latest，每次构建拉取最新社区版本。dshVersion 0.3.0-rc.2 来源 npm dist-tag latest / next。"
   },
   "latest": {
-    "version": "1.0.4",
-    "releaseDate": "2026-12-12",
-    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.4",
-    "changelog": "内置 DSH 核心升级至 0.3.0-rc.1 并适配新版 TokenLoginPeers / Device Hub 鉴权；管理后台新增官方可选与默认隐藏拓展（LiveShare、SSH 执行主机等 18 项）一键启停开关；新增 MCP 连接器 OAuth 回调手动中继与免鉴权直通开关（mcpOauthCallbackPublic）；适配 5 GiB 会话压缩包流式上传防超时与 environment -> exec-host 平滑迁移",
+    "version": "1.0.5",
+    "releaseDate": "2026-12-14",
+    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.5",
+    "changelog": "内置 DSH 核心升级至 0.3.0-rc.2；适配上游 dsh-cua-bundle 退役与 cua-mcp 独立 profile 模板变更，补齐退役包自动清理及非 Web 官方模板包拦截保护",
     "changelogList": [
-      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.3.0-rc.1：适配新版 TokenLoginPeers / Device Hub 服务端鉴权补丁（消除反代共享会话下的多浏览器设备冲突并保留 0.2.3+ 双代在线切换兼容），启用 compatibilityV2（上限 <0.4.0-0）并冻结旧版兼容块以保护存量容器",
-      "管理后台新增官方可选与默认隐藏拓展一键开关：在「拓展与插件」页新增「官方可选」分类，支持 8 语言展示并一键启停内置的 18 项官方可选拓展（含 DSH 默认隐藏的 LiveShare 会话分享、SSH 远端执行主机、Git Worktree 工具、历史会话检索与 Ralph 循环）",
-      "新增 MCP 连接器 OAuth 回调中继与直通开关：/account/callback 手动粘贴中继新增支持 /mcp/oauth/callback/<sha256>（Notion / Linear 等连接器授权），并在「网关与系统安全」新增 8 语言免鉴权直通开关 mcpOauthCallbackPublic（MCP_OAUTH_CALLBACK_PUBLIC，默认关闭）",
-      "网关反代、存量迁移与快照备份加固：大文件流式上传（如 0.3.0-rc.1 新增最大 5 GiB DeepSeek 会话导入压缩包）按请求数据分片动态续期防 504 超时，补齐 WebSocket 401 上游 Cookie 自动重换；自动平滑迁移 dsh-client-ui-environment -> dsh-client-ui-exec-host 并清理 0.3.0 退役包，快照排除瞬态 cache / *.sqlite-shm 并在跨 DSH_HOME 还原时重定位 SQLite 会话路由标记"
+      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.3.0-rc.2：同步供应链 SHA-512 哈希、内置助手回退版本与 compatibilityV2 兼容矩阵（推荐版本与上界更新为 <=0.3.0-rc.2）",
+      "适配 0.3.0-rc.2 官方拓展目录变更：将上游退役的 @deepseek-ai/dsh-cua-bundle 纳入幽灵 bundle 自动清理清单，并在插件管理器常驻拦截非 Web 模板包（dsh-cua-mcp、dsh-headless、dsh-sdk-*、dsh-acp-app）与已退役包"
     ],
     "changelogI18n": {
       "en": [
-        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.3.0-rc.1: adapt server auth-bypass patch for TokenLoginPeers / Device Hub (preventing multi-browser device recognition conflicts while keeping 0.2.3+ dual-generation online switch compatibility), and introduce compatibilityV2 (<0.4.0-0) while freezing legacy blocks",
-        "Add 1-click toggles for Official Optional & hidden DSH bundles in Admin Console: expose all 18 Linux-Web official optional bundles in 8 languages under Extensions & Plugins, including bundles hidden in DSH's native UI (LiveShare, SSH Exec Host, Worktree Tool, Session Search, and Ralph)",
-        "Add MCP Connector OAuth callback relay & opt-in public passthrough toggle: support /mcp/oauth/callback/<sha256> (Notion / Linear / custom OAuth MCP connectors) in /account/callback manual paste relay and add 8-language mcpOauthCallbackPublic (MCP_OAUTH_CALLBACK_PUBLIC, off by default) toggle in Gateway Settings",
-        "Harden reverse-proxy uploads, volume migration & snapshots: refresh header-wait timeout on streaming upload chunks for up-to-5-GiB DeepSeek chat import archives, re-exchange upstream cookies on WS 401, auto-migrate dsh-client-ui-environment -> dsh-client-ui-exec-host, prune retired 0.3.0 bundles, exclude cache/*.sqlite-shm from snapshots, and relocate SQLite markers across DSH_HOME restores"
+        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.3.0-rc.2: update supply-chain SHA-512 integrity hash, builtin helper fallback version, and compatibilityV2 range (<=0.3.0-rc.2)",
+        "Adapt to 0.3.0-rc.2 official bundle catalog changes: add retired @deepseek-ai/dsh-cua-bundle to stale-bundle cleanup and unconditionally guard non-Web profile template bundles (dsh-cua-mcp, dsh-headless, dsh-sdk-*, dsh-acp-app) and retired bundles in plugin manager"
       ]
     },
     "dshChangelogList": [
-      "内置默认挂载 DeepSeek 会话导入（支持从已登录账号云端导出或最大 5 GiB 压缩包磁盘暂存导入）并新增「聊天模式 (Chat)」预设",
-      "新增设备目录（Device Hub）与远程连接已登录设备管理：支持在线状态识别与远程撤销退出浏览器登录设备",
-      "工具执行环境全面更名为执行主机（exec-host）：支持独立复用连接传输文件、进度反馈及远端主机自动准备受管 Node 与 ripgrep",
-      "改进连接器与代码审阅体验：支持从 Codex / Claude Code 导入 MCP 服务器、未安装官方连接器详情预览、审阅行跟随与多状态筛选",
-      "增强侧栏终端与侧栏对话：支持接管 Agent 终端后一键交还输入权、会话拖入输入框引用、侧栏对话重命名/归档与运行状态指示",
-      "升级 Cordis 4.2.0、React 19 与 pi-ai 1.9.0 模型目录（Node 最低要求 24.22.3 / 26.13.1），新增 sdk-preset 配置、PTC disableNodeApi 隔离与 CodeMirror 文件内搜索预览"
+      "自动电脑操作（Computer Use）由可选组合包迁入插件页「内置插件配置」（macOS / Windows 按 profile 保存开关），原 @deepseek-ai/dsh-cua-bundle 退役",
+      "新增 cua-mcp 官方 profile 模板，支持直接通过 dsh --profile cua-mcp 启动独立 Computer Use MCP 服务",
+      "为经 npm 发布的 Computer Use 辅助程序签名，并兼容旧版 profile 中已弃用的 agents 配置以避免启动失败",
+      "修复会话面板展开活动折叠项时可能引发非预期展开的问题，以及飞书适配器行内强调语法边界问题"
     ]
   },
   "history": {
+    "1.0.4": {
+      "version": "1.0.4",
+      "releaseDate": "2026-12-12",
+      "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.4",
+      "changelog": "内置 DSH 核心升级至 0.3.0-rc.1 并适配新版 TokenLoginPeers / Device Hub 鉴权；管理后台新增官方可选与默认隐藏拓展（LiveShare、SSH 执行主机等 18 项）一键启停开关；新增 MCP 连接器 OAuth 回调手动中继与免鉴权直通开关（mcpOauthCallbackPublic）；适配 5 GiB 会话压缩包流式上传防超时与 environment -> exec-host 平滑迁移",
+      "changelogList": [
+        "内置 DSH 核心升级至 @deepseek-ai/dsh@0.3.0-rc.1：适配新版 TokenLoginPeers / Device Hub 服务端鉴权补丁（消除反代共享会话下的多浏览器设备冲突并保留 0.2.3+ 双代在线切换兼容），启用 compatibilityV2（上限 <0.4.0-0）并冻结旧版兼容块以保护存量容器",
+        "管理后台新增官方可选与默认隐藏拓展一键开关：在「拓展与插件」页新增「官方可选」分类，支持 8 语言展示并一键启停内置的 18 项官方可选拓展（含 DSH 默认隐藏的 LiveShare 会话分享、SSH 远端执行主机、Git Worktree 工具、历史会话检索与 Ralph 循环）",
+        "新增 MCP 连接器 OAuth 回调中继与直通开关：/account/callback 手动粘贴中继新增支持 /mcp/oauth/callback/<sha256>（Notion / Linear 等连接器授权），并在「网关与系统安全」新增 8 语言免鉴权直通开关 mcpOauthCallbackPublic（MCP_OAUTH_CALLBACK_PUBLIC，默认关闭）",
+        "网关反代、存量迁移与快照备份加固：大文件流式上传（如 0.3.0-rc.1 新增最大 5 GiB DeepSeek 会话导入压缩包）按请求数据分片动态续期防 504 超时，补齐 WebSocket 401 上游 Cookie 自动重换；自动平滑迁移 dsh-client-ui-environment -> dsh-client-ui-exec-host 并清理 0.3.0 退役包，快照排除瞬态 cache / *.sqlite-shm 并在跨 DSH_HOME 还原时重定位 SQLite 会话路由标记"
+      ],
+      "changelogI18n": {
+        "en": [
+          "Upgrade built-in DSH core to @deepseek-ai/dsh@0.3.0-rc.1: adapt server auth-bypass patch for TokenLoginPeers / Device Hub (preventing multi-browser device recognition conflicts while keeping 0.2.3+ dual-generation online switch compatibility), and introduce compatibilityV2 (<0.4.0-0) while freezing legacy blocks",
+          "Add 1-click toggles for Official Optional & hidden DSH bundles in Admin Console: expose all 18 Linux-Web official optional bundles in 8 languages under Extensions & Plugins, including bundles hidden in DSH's native UI (LiveShare, SSH Exec Host, Worktree Tool, Session Search, and Ralph)",
+          "Add MCP Connector OAuth callback relay & opt-in public passthrough toggle: support /mcp/oauth/callback/<sha256> (Notion / Linear / custom OAuth MCP connectors) in /account/callback manual paste relay and add 8-language mcpOauthCallbackPublic (MCP_OAUTH_CALLBACK_PUBLIC, off by default) toggle in Gateway Settings",
+          "Harden reverse-proxy uploads, volume migration & snapshots: refresh header-wait timeout on streaming upload chunks for up-to-5-GiB DeepSeek chat import archives, re-exchange upstream cookies on WS 401, auto-migrate dsh-client-ui-environment -> dsh-client-ui-exec-host, prune retired 0.3.0 bundles, exclude cache/*.sqlite-shm from snapshots, and relocate SQLite markers across DSH_HOME restores"
+        ]
+      }
+    },
     "1.0.3": {
       "version": "1.0.3",
       "releaseDate": "2026-12-05",
@@ -273,9 +287,10 @@
   "compatibilityV2": {
     "schema": 2,
     "minDsh": "0.2.3-alpha.2",
-    "recommendedDsh": "0.3.0-rc.1",
-    "supportedDshRange": ">=0.2.3-alpha.2 <=0.3.0-rc.1",
+    "recommendedDsh": "0.3.0-rc.2",
+    "supportedDshRange": ">=0.2.3-alpha.2 <=0.3.0-rc.2",
     "adaptedVersions": [
+      "0.3.0-rc.2",
       "0.3.0-rc.1",
       "0.2.3-alpha.4",
       "0.2.3-alpha.3",
