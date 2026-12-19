@@ -11,37 +11,53 @@
   },
   "supply": {
     "pnpmVersion": "12.5.1",
-    "dshVersion": "0.3.0-rc.2",
-    "dshIntegrity": "sha512-BJ0uIr5IzKTt3ngON6wwzl1SNTTmU4PMFmPO3lpaxOGgfk7Mrk765Xie+Wptmm7lK9wWVs004+iVaTmuPkAM/A==",
+    "dshVersion": "0.3.0-rc.4",
+    "dshIntegrity": "sha512-oFCpk2UMNSwwVECCq7HIbOD7zwg7z9CXkaDKXhUd00AdsE7fG6WFd4P32AN+qmO+uwvloK5QqHMReu1823p37Q==",
     "marketPlugins": {
       "dshmarket": "latest",
       "@hytime/dsh-thinking-effort": "latest"
     },
-    "note": "供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件配置为 latest，每次构建拉取最新社区版本。dshVersion 0.3.0-rc.2 来源 npm dist-tag latest / next。"
+    "note": "供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件配置为 latest，每次构建拉取最新社区版本。dshVersion 0.3.0-rc.4 来源 npm dist-tag latest / next。"
   },
   "latest": {
-    "version": "1.0.5",
-    "releaseDate": "2026-12-14",
-    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.5",
-    "changelog": "内置 DSH 核心升级至 0.3.0-rc.2；适配上游 dsh-cua-bundle 退役与 cua-mcp 独立 profile 模板变更，补齐退役包自动清理及非 Web 官方模板包拦截保护",
+    "version": "1.0.6",
+    "releaseDate": "2026-12-19",
+    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.6",
+    "changelog": "内置 DSH 核心升级至 0.3.0-rc.4（兼容矩阵同步覆盖 0.3.0-rc.3 / 0.3.0-rc.4）；上游优化 Bash 工具支持省略 description 参数直接执行，并收敛聊天模式（Chat）仅暴露网页搜索与抓取工具",
     "changelogList": [
-      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.3.0-rc.2：同步供应链 SHA-512 哈希、内置助手回退版本与 compatibilityV2 兼容矩阵（推荐版本与上界更新为 <=0.3.0-rc.2）",
-      "适配 0.3.0-rc.2 官方拓展目录变更：将上游退役的 @deepseek-ai/dsh-cua-bundle 纳入幽灵 bundle 自动清理清单，并在插件管理器常驻拦截非 Web 模板包（dsh-cua-mcp、dsh-headless、dsh-sdk-*、dsh-acp-app）与已退役包"
+      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.3.0-rc.4：同步供应链 SHA-512 哈希、内置容器助手默认回退版本与 compatibilityV2 兼容矩阵（推荐核心与上界更新为 <=0.3.0-rc.4，已适配列表同步收录 0.3.0-rc.3 与 0.3.0-rc.4）",
+      "上游行为调整说明（0.3.0-rc.3+）：内置「聊天模式（Chat）」预设收敛为仅提供 web_search 与 web_fetch 且省略工作目录提醒，如需调用容器浏览器桌面等插件工具（browser_*）请在「标准模式（Standard）」下使用"
     ],
     "changelogI18n": {
       "en": [
-        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.3.0-rc.2: update supply-chain SHA-512 integrity hash, builtin helper fallback version, and compatibilityV2 range (<=0.3.0-rc.2)",
-        "Adapt to 0.3.0-rc.2 official bundle catalog changes: add retired @deepseek-ai/dsh-cua-bundle to stale-bundle cleanup and unconditionally guard non-Web profile template bundles (dsh-cua-mcp, dsh-headless, dsh-sdk-*, dsh-acp-app) and retired bundles in plugin manager"
+        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.3.0-rc.4: sync supply-chain SHA-512 integrity hash, builtin helper fallback version, and compatibilityV2 range (<=0.3.0-rc.4, adding both 0.3.0-rc.3 and 0.3.0-rc.4 to adaptedVersions)",
+        "Upstream behavior note (0.3.0-rc.3+): the built-in Chat preset now restricts tools strictly to web_search and web_fetch without working-directory context; use Standard mode for container browser desktop tools (browser_*)"
       ]
     },
     "dshChangelogList": [
-      "自动电脑操作（Computer Use）由可选组合包迁入插件页「内置插件配置」（macOS / Windows 按 profile 保存开关），原 @deepseek-ai/dsh-cua-bundle 退役",
-      "新增 cua-mcp 官方 profile 模板，支持直接通过 dsh --profile cua-mcp 启动独立 Computer Use MCP 服务",
-      "为经 npm 发布的 Computer Use 辅助程序签名，并兼容旧版 profile 中已弃用的 agents 配置以避免启动失败",
-      "修复会话面板展开活动折叠项时可能引发非预期展开的问题，以及飞书适配器行内强调语法边界问题"
+      "优化 Bash 工具参数兼容性：执行时支持省略 description 参数直接运行命令（0.3.0-rc.4）",
+      "修复聊天模式（Chat）启用插件时带入额外工具的问题：Chat 预设仅暴露 web_search 与 web_fetch 并省略工作目录上下文提醒（0.3.0-rc.3）",
+      "macOS 与 Windows 默认启用自动电脑操作（CUA）与内置 computer-use 技能，支持投屏虚拟指针轨迹展示、首次调用确认提醒与阻塞提问超时控制（Linux 容器环境自动保持禁用）",
+      "修复 macOS / Windows 下 CUA 窗口截图选中覆盖层、失败或取消后按键/鼠标释放以及 UWP 临时窗口识别问题"
     ]
   },
   "history": {
+    "1.0.5": {
+      "version": "1.0.5",
+      "releaseDate": "2026-12-14",
+      "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.5",
+      "changelog": "内置 DSH 核心升级至 0.3.0-rc.2；适配上游 dsh-cua-bundle 退役与 cua-mcp 独立 profile 模板变更，补齐退役包自动清理及非 Web 官方模板包拦截保护",
+      "changelogList": [
+        "内置 DSH 核心升级至 @deepseek-ai/dsh@0.3.0-rc.2：同步供应链 SHA-512 哈希、内置助手回退版本与 compatibilityV2 兼容矩阵（推荐版本与上界更新为 <=0.3.0-rc.2）",
+        "适配 0.3.0-rc.2 官方拓展目录变更：将上游退役的 @deepseek-ai/dsh-cua-bundle 纳入幽灵 bundle 自动清理清单，并在插件管理器常驻拦截非 Web 模板包（dsh-cua-mcp、dsh-headless、dsh-sdk-*、dsh-acp-app）与已退役包"
+      ],
+      "changelogI18n": {
+        "en": [
+          "Upgrade built-in DSH core to @deepseek-ai/dsh@0.3.0-rc.2: update supply-chain SHA-512 integrity hash, builtin helper fallback version, and compatibilityV2 range (<=0.3.0-rc.2)",
+          "Adapt to 0.3.0-rc.2 official bundle catalog changes: add retired @deepseek-ai/dsh-cua-bundle to stale-bundle cleanup and unconditionally guard non-Web profile template bundles (dsh-cua-mcp, dsh-headless, dsh-sdk-*, dsh-acp-app) and retired bundles in plugin manager"
+        ]
+      }
+    },
     "1.0.4": {
       "version": "1.0.4",
       "releaseDate": "2026-12-12",
@@ -287,9 +303,11 @@
   "compatibilityV2": {
     "schema": 2,
     "minDsh": "0.2.3-alpha.2",
-    "recommendedDsh": "0.3.0-rc.2",
-    "supportedDshRange": ">=0.2.3-alpha.2 <=0.3.0-rc.2",
+    "recommendedDsh": "0.3.0-rc.4",
+    "supportedDshRange": ">=0.2.3-alpha.2 <=0.3.0-rc.4",
     "adaptedVersions": [
+      "0.3.0-rc.4",
+      "0.3.0-rc.3",
       "0.3.0-rc.2",
       "0.3.0-rc.1",
       "0.2.3-alpha.4",

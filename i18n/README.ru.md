@@ -7,14 +7,14 @@
 Готовый контейнерный пакет для [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)<br>
 Единый защищённый шлюз · Панель управления в едином стиле DSH · Виртуальный рабочий стол · Снимки конфигурации — запуск одной командой.
 
-[![Suite](https://img.shields.io/badge/Suite-v1.0.5-111827?style=flat-square)](../CHANGELOG.md)
+[![Suite](https://img.shields.io/badge/Suite-v1.0.6-111827?style=flat-square)](../CHANGELOG.md)
 [![DSH Engine](https://img.shields.io/badge/DSH_Engine-%E2%89%A5_0.2.3--alpha.2-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases)
 [![Node.js](https://img.shields.io/badge/Node.js-24.22.3-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Debian](https://img.shields.io/badge/Debian-13_Trixie-A81D33?style=flat-square&logo=debian&logoColor=white)](https://www.debian.org/)
 [![Arch](https://img.shields.io/badge/Arch-amd64_%C2%B7_arm64_(mini)-6B7280?style=flat-square)](#variants)
 [![GHCR](https://img.shields.io/badge/GHCR-deepseek--harness--docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://github.com/misaka-link/deepseek-harness-docker/pkgs/container/deepseek-harness-docker)
 
-Версия пакета `1.0.5` ｜ Совместимо с официальным ядром DSH `>= 0.2.3-alpha.2` (встроено `0.3.0-rc.2`)
+Версия пакета `1.0.6` ｜ Совместимо с официальным ядром DSH `>= 0.2.3-alpha.2` (встроено `0.3.0-rc.4`)
 
 **[Варианты образов](#variants)** · **[Быстрый старт](#quick-start)** · **[Скриншоты](#screenshots)** · **[Переменные окружения](#env-vars)** · **[Продвинутое развёртывание](#advanced)** · **[История изменений](#changelog)**
 
@@ -75,10 +75,10 @@
 
 | Вариант | Плавающий тег | Фиксация версии пакета | Фиксация версии DSH | Псевдонимы | Архитектуры |
 |---|---|---|---|---|---|
-| Standard | `:latest` | `:1.0.5` · `:v1.0.5` | `:0.3.0-rc.2` · `:dsh-0.3.0-rc.2` | `:standard` · `:latest-standard` | `linux/amd64` |
-| Market | `:latest-market` | `:1.0.5-market` · `:v1.0.5-market` | `:0.3.0-rc.2-market` · `:dsh-0.3.0-rc.2-market` | `:market` | `linux/amd64` |
-| Full | `:latest-full` | `:1.0.5-full` · `:v1.0.5-full` | `:0.3.0-rc.2-full` · `:dsh-0.3.0-rc.2-full` | `:full` | `linux/amd64` |
-| Mini | `:latest-mini` | `:1.0.5-mini` · `:v1.0.5-mini` | `:0.3.0-rc.2-mini` · `:dsh-0.3.0-rc.2-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
+| Standard | `:latest` | `:1.0.6` · `:v1.0.6` | `:0.3.0-rc.4` · `:dsh-0.3.0-rc.4` | `:standard` · `:latest-standard` | `linux/amd64` |
+| Market | `:latest-market` | `:1.0.6-market` · `:v1.0.6-market` | `:0.3.0-rc.4-market` · `:dsh-0.3.0-rc.4-market` | `:market` | `linux/amd64` |
+| Full | `:latest-full` | `:1.0.6-full` · `:v1.0.6-full` | `:0.3.0-rc.4-full` · `:dsh-0.3.0-rc.4-full` | `:full` | `linux/amd64` |
+| Mini | `:latest-mini` | `:1.0.6-mini` · `:v1.0.6-mini` | `:0.3.0-rc.4-mini` · `:dsh-0.3.0-rc.4-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
 
 Базовые образы: Standard / Market / Mini используют `node:24.22.3-trixie-slim`, Full использует `node:24.22.3-trixie`.
 
@@ -111,7 +111,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest
 ```
 
-<sub>Фиксация версии: `:1.0.5` или `:0.3.0-rc.2`</sub>
+<sub>Фиксация версии: `:1.0.6` или `:0.3.0-rc.4`</sub>
 
 <details>
 <summary><b>Market</b> (<code>:latest-market</code>) · Предустановлены <code>dshmarket</code> и плагин глубины размышлений</summary>
@@ -130,7 +130,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-market
 ```
 
-<sub>Фиксация версии: `:1.0.5-market` или `:0.3.0-rc.2-market`</sub>
+<sub>Фиксация версии: `:1.0.6-market` или `:0.3.0-rc.4-market`</sub>
 
 </details>
 
@@ -151,7 +151,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-full
 ```
 
-<sub>Фиксация версии: `:1.0.5-full` или `:0.3.0-rc.2-full`</sub>
+<sub>Фиксация версии: `:1.0.6-full` или `:0.3.0-rc.4-full`</sub>
 
 </details>
 
@@ -171,7 +171,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-mini
 ```
 
-<sub>Образ Mini не содержит Chromium — **монтировать `./data/browser` не нужно**. Фиксация версии: `:1.0.5-mini` или `:0.3.0-rc.2-mini`</sub>
+<sub>Образ Mini не содержит Chromium — **монтировать `./data/browser` не нужно**. Фиксация версии: `:1.0.6-mini` или `:0.3.0-rc.4-mini`</sub>
 
 </details>
 
@@ -214,7 +214,7 @@ docker compose up -d
 
 ### Рабочее пространство и проверка доступа
 
-| Проверка доступа и мастер настройки | Официальный интерфейс DSH Web (`0.3.0-rc.2`) |
+| Проверка доступа и мастер настройки | Официальный интерфейс DSH Web (`0.3.0-rc.4`) |
 | :---: | :---: |
 | ![Проверка доступа](../doc/01-login-auth.png) | ![Интерфейс DSH Web](../doc/02-dsh-web.png) |
 | При отсутствии пароля открывает мастер `/setup` (8 языков и тёмная тема) | Прозрачное потоковое сжатие и автоматический переход на `wss://` при HTTPS |
@@ -345,7 +345,7 @@ OAuth платформы DeepSeek принимает только `localhost` в
 
 ### Узлы ARM64
 
-Вариант `mini` (`:latest-mini` / `:1.0.5-mini`) поставляется с мультиархитектурным манифестом `linux/amd64` + `linux/arm64` для Apple Silicon, Raspberry Pi, RK3588 и ARM64-серверов:
+Вариант `mini` (`:latest-mini` / `:1.0.6-mini`) поставляется с мультиархитектурным манифестом `linux/amd64` + `linux/arm64` для Apple Silicon, Raspberry Pi, RK3588 и ARM64-серверов:
 
 ```bash
 docker image inspect ghcr.io/misaka-link/deepseek-harness-docker:latest-mini -f '{{.Architecture}}'
@@ -360,6 +360,11 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 
 ## История изменений (последние 3 версии)
 
+### v1.0.6
+
+- **Встроенное ядро DSH обновлено до `@deepseek-ai/dsh@0.3.0-rc.4`**: Обновлены хеш целостности SHA-512, резервная версия встроенного помощника и матрица `compatibilityV2` (верхняя граница `<=0.3.0-rc.4`, добавлены `0.3.0-rc.3` и `0.3.0-rc.4`), включая поддержку запуска инструмента Bash без параметра `description`.
+- **Примечание о режиме Chat (`0.3.0-rc.3+`)**: Встроенный пресет `chat` теперь предоставляет только `web_search` и `web_fetch` без контекста рабочей директории; для инструментов контейнерного браузера (`browser_*`) используйте режим `Standard`.
+
 ### v1.0.5
 
 - **Встроенное ядро DSH обновлено до `@deepseek-ai/dsh@0.3.0-rc.2`**: Обновлены хеш целостности SHA-512, резервная версия встроенного помощника и матрица `compatibilityV2` (верхняя граница обновлена до `<=0.3.0-rc.2`).
@@ -371,12 +376,6 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 - **Переключатели в один клик для официальных опциональных и скрытых расширений DSH**: Добавлена категория **Официальные** на 8 языках для управления всеми 18 официальными пакетами Linux Web, включая скрытые в интерфейсе DSH (**LiveShare**, **SSH Exec Host**, **Worktree Tool**, **Session Search** и **Ralph**).
 - **Пересылка OAuth callback и переключатель прямого пропуска для MCP-коннекторов**: `/account/callback` теперь принимает `/mcp/oauth/callback/<sha256>` (Notion / Linear), а в настройках шлюза добавлен переключатель `mcpOauthCallbackPublic` (`MCP_OAUTH_CALLBACK_PUBLIC`, по умолчанию выключен).
 - **Защита крупных потоковых загрузок, миграция томов и улучшение снимков**: Продление таймаута прокси при потоковой загрузке архивов импорта чатов до 5 ГиБ, переобмен cookie при WebSocket `401`, авто-миграция `dsh-client-ui-environment` -> `dsh-client-ui-exec-host`, очистка удалённых пакетов `0.3.0` и перепривязка путей SQLite при восстановлении между разными `DSH_HOME`.
-
-### v1.0.3
-
-- **Встроенное ядро DSH обновлено до `@deepseek-ai/dsh@0.2.3-alpha.4`**: Синхронизированы хеш целостности, матрица совместимости (верхняя граница `<=0.2.3-alpha.4`, минимальный порог `0.2.3-alpha.2`) и резервная версия встроенного помощника.
-- **Исправлено несоответствие `Host` при OAuth-входе и callback аккаунта DeepSeek (PR #25)**: Добавлен переключатель `oauthCallbackPublic` (`OAUTH_CALLBACK_PUBLIC`, выключен по умолчанию для ручной вставки), нормализованный loopback-`Host` передаётся со строгой проверкой `302`, сохраняются явные порты на HTTP `:80` / локальном HTTPS, исправлена распаковка потока статуса аккаунта `0.2.3+`.
-- **Добавлена документация README на 8 языках и проверка синхронизации**: Полные переводы в `i18n/` (`en` / `es` / `fr` / `de` / `ru` / `pt` / `ja`) с автоматической проверкой версий, тегов и ссылок.
 
 Полный журнал изменений ведётся в [CHANGELOG.md](../CHANGELOG.md) (на китайском языке); история версий `0.x` сохранена в ветке `low`.
 
