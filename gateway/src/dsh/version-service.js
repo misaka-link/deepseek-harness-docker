@@ -2,7 +2,7 @@
 /**
  * version-service.js (v1.0.0)
  *
- * - 优先读取 version.json 中的 compatibilityV2 块（兼容回落 compatibilityV1 / compatibility），并通过 compat-policy 强制执行 ENGINE_FLOOR；
+ * - 优先读取 version.json 中的 compatibilityV3 块（兼容回落 compatibilityV2 / compatibilityV1 / compatibility），并通过 compat-policy 强制执行 ENGINE_FLOOR；
  * - 彻底移除历史 26 项硬编码版本副本与旧版假兜底数据；
  * - 评估与检查结果携带结构化 kind 与 params，供多语言 UI 消费。
  */
@@ -27,6 +27,7 @@ const {
 function resolveDshBaseline(meta) {
   const candidates = [
     meta?.supply?.dshVersion,
+    meta?.compatibilityV3?.recommendedDsh,
     meta?.compatibilityV2?.recommendedDsh,
     meta?.compatibilityV1?.recommendedDsh
   ];
@@ -169,6 +170,27 @@ class VersionService {
             action: 'blocked-legacy'
           },
           {
+            pattern: '>=0.4.0-0',
+            level: 'danger',
+            kind: 'breaking-major',
+            action: 'force-docker-pull'
+          }
+        ]
+      },
+      compatibilityV3: {
+        schema: 3,
+        minDsh: ENGINE_FLOOR,
+        recommendedDsh: ENGINE_FLOOR,
+        supportedDshRange: `>=${ENGINE_FLOOR} <=${ENGINE_FLOOR}`,
+        adaptedVersions: [ENGINE_FLOOR],
+        rules: [
+          {
+            pattern: `<${ENGINE_FLOOR}`,
+            level: 'danger',
+            kind: 'engine-unsupported',
+            action: 'blocked-legacy'
+          },
+          {
             pattern: `>=${BREAKING_CEILING}`,
             level: 'danger',
             kind: 'breaking-major',
@@ -233,6 +255,11 @@ class VersionService {
               }
               if (!data.history && local.history) {
                 data.history = local.history;
+              }
+              if (!data.compatibilityV3 && local.compatibilityV3) {
+                data.compatibilityV3 = { ...local.compatibilityV3 };
+              } else if (data.compatibilityV3 && local.compatibilityV3) {
+                data.compatibilityV3 = mergeLocalAdaptedVersions(data.compatibilityV3, local.compatibilityV3);
               }
               if (!data.compatibilityV2 && local.compatibilityV2) {
                 data.compatibilityV2 = { ...local.compatibilityV2 };
@@ -386,6 +413,7 @@ class VersionService {
       compatibility: effectiveCompat,
       compatibilityV1: effectiveCompat,
       compatibilityV2: effectiveCompat,
+      compatibilityV3: effectiveCompat,
       overallLevel,
       timestamp: Date.now()
     };

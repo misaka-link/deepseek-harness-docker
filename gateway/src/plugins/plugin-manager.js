@@ -38,6 +38,7 @@ const SUPPORTED_UI_LOCALES = ['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt'];
 const NON_WEB_OFFICIAL_BUNDLES = new Set([
   '@deepseek-ai/dsh-cua-mcp',
   '@deepseek-ai/dsh-cua-bundle',
+  '@deepseek-ai/dsh-desktop-host',
   '@deepseek-ai/dsh-headless',
   '@deepseek-ai/dsh-sdk-app',
   '@deepseek-ai/dsh-sdk-preset',

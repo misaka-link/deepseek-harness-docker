@@ -129,11 +129,13 @@ try {
   // J: v1.0.0 硬阻断与早期磁盘失败路径
   const rLegacy = await mgr.installVersion('0.2.2-rc.5');
   check('J1. installVersion 硬阻断低于 0.2.3-alpha.2 的旧引擎', rLegacy.ok === false && rLegacy.errorCode === 'DSH_ENGINE_UNSUPPORTED');
-  const rBreak = await mgr.installVersion('0.4.0');
-  const rBreakPre = await mgr.installVersion('0.4.0-rc.1');
-  check('J2. installVersion 硬阻断 >=0.4.0-0 破坏性版本',
+  const rBreak = await mgr.installVersion('0.5.0');
+  const rBreakPre = await mgr.installVersion('0.5.0-rc.1');
+  const rBreakAlpha = await mgr.installVersion('0.5.0-alpha.1');
+  check('J2. installVersion 硬阻断 >=0.5.0-0 破坏性版本',
     rBreak.ok === false && rBreak.errorCode === 'DSH_VERSION_BREAKING'
-    && rBreakPre.ok === false && rBreakPre.errorCode === 'DSH_VERSION_BREAKING');
+    && rBreakPre.ok === false && rBreakPre.errorCode === 'DSH_VERSION_BREAKING'
+    && rBreakAlpha.ok === false && rBreakAlpha.errorCode === 'DSH_VERSION_BREAKING');
 
   const origStatfs = fs.statfsSync;
   fs.statfsSync = () => ({ bavail: 0, blocks: 100, bsize: 4096 });

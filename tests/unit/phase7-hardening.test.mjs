@@ -53,12 +53,21 @@ try {
     assert.equal(session.verifyToken(''), false);
     assert.ok(/createHmac\('sha256', COMPARE_KEY\)/.test(read('gateway/src/auth/session.js')));
 
+    const trustBoundary = require(path.join(ROOT, 'gateway/src/auth/trust-boundary.js'));
+    trustBoundary.configureTrustBoundary({ trustProxy: false, trustedProxies: [], clientIpHeader: 'x-forwarded-for' });
+
     assert.equal(session.isSecureRequest({ socket: {}, headers: {} }), false);
     assert.equal(session.isSecureRequest({ socket: { encrypted: true }, headers: {} }), true);
-    assert.equal(session.isSecureRequest({ socket: {}, headers: { 'x-forwarded-proto': 'https' } }), true);
+    assert.equal(session.isSecureRequest({ socket: { remoteAddress: '203.0.113.9' }, headers: { 'x-forwarded-proto': 'https' } }), false);
     const grab = (req) => { const h = {}; session.setAuthCookie({ setHeader: (k, v) => { h[k] = v; } }, req); return h['Set-Cookie']; };
     assert.ok(!/; Secure/.test(grab({ socket: {}, headers: {} })));
-    assert.ok(/; Secure/.test(grab({ socket: {}, headers: { 'x-forwarded-proto': 'https' } })));
+    assert.ok(/; Secure/.test(grab({ socket: { encrypted: true }, headers: {} })));
+
+    trustBoundary.configureTrustBoundary({ trustProxy: true, trustedProxies: [], clientIpHeader: 'x-forwarded-for' });
+    assert.equal(session.isSecureRequest({ socket: { remoteAddress: '127.0.0.1' }, headers: { 'x-forwarded-proto': 'https' } }), true);
+    assert.ok(/; Secure/.test(grab({ socket: { remoteAddress: '127.0.0.1' }, headers: { 'x-forwarded-proto': 'https' } })));
+    assert.equal(session.isSecureRequest({ socket: { remoteAddress: '203.0.113.9' }, headers: { 'x-forwarded-proto': 'https' } }), false);
+    trustBoundary.configureTrustBoundary({ trustProxy: false, trustedProxies: [], clientIpHeader: 'x-forwarded-for' });
   });
 
   console.log('\n[2] 构建上下文、供应链与容器安全静态契约');

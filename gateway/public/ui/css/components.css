@@ -241,6 +241,39 @@ a.btn.is-disabled {
   line-height: 19px;
 }
 
+.acl-textarea {
+  min-height: 76px;
+}
+
+.security-diag-host,
+.security-preview-host,
+.security-pending-host {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.security-diag-host:not(:empty),
+.security-preview-host:not(:empty),
+.security-pending-host:not(:empty) {
+  margin-bottom: 12px;
+}
+
+.diag-ip-val,
+.diag-chain-val {
+  font-family: var(--ds-font-family-code);
+  font-size: 15px;
+  font-weight: 600;
+  word-break: break-all;
+}
+
+.diag-countdown {
+  display: inline-block;
+  margin-top: 4px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Native select with a theme-aware stroke chevron drawn by two gradients. */
 .select {
   --chev: var(--dsw-alias-label-tertiary);

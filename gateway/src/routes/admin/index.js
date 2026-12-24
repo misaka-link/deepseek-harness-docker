@@ -17,6 +17,7 @@ const desktopRoutes = require('./desktop');
 const snapshotsRoutes = require('./snapshots');
 const pluginsRoutes = require('./plugins');
 const configRoutes = require('./config');
+const securityRoutes = require('./security');
 const maintenanceRoutes = require('./maintenance');
 
 const ALL_ADMIN_ROUTES = [
@@ -29,6 +30,7 @@ const ALL_ADMIN_ROUTES = [
   ...snapshotsRoutes,
   ...pluginsRoutes,
   ...configRoutes,
+  ...securityRoutes,
   ...maintenanceRoutes
 ];
 

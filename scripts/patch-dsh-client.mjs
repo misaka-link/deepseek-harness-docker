@@ -136,7 +136,7 @@ function readCompatRange() {
     try {
       if (!fs.existsSync(p)) continue;
       const meta = JSON.parse(fs.readFileSync(p, 'utf8'));
-      const range = meta?.compatibilityV2?.supportedDshRange || meta?.compatibilityV1?.supportedDshRange || meta?.compatibility?.supportedDshRange;
+      const range = meta?.compatibilityV3?.supportedDshRange || meta?.compatibilityV2?.supportedDshRange || meta?.compatibilityV1?.supportedDshRange || meta?.compatibility?.supportedDshRange;
       if (range) return { range, source: p };
     } catch {}
   }
@@ -153,7 +153,7 @@ function logVersionBanner() {
   } catch {}
 }
 
-// ── 0.2.3+ / 0.3.0+ 载体与签名定义 ───────────────────────────────────────────
+// ── 0.2.3+ / 0.3.0+ / 0.4.0+ 载体与签名定义 ────────────────────────────────────
 const AUTH_MARK = '/* dsh-patch: auth-bypass-all */';
 const AUTH_BYPASS_TARGETS = ['dsh-host-authentication-token/lib/index.js'];
 const AUTH_BYPASS_GENERATIONS = [

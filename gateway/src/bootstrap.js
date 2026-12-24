@@ -15,6 +15,8 @@ const { buildRuntimeConfig } = require('./config/runtime-config');
 
 const session = require('./auth/session');
 const rateLimit = require('./auth/rate-limit');
+const trustBoundary = require('./auth/trust-boundary');
+const { createIpAclManager } = require('./auth/ip-acl');
 const setupGate = require('./auth/setup-gate');
 const internalToken = require('./auth/internal-token');
 
@@ -28,6 +30,7 @@ const { renderTemplate, renderLockedPage } = require('./http/pages');
 const { createDshProxy } = require('./proxy/dsh-proxy');
 const { createVncProxy } = require('./proxy/vnc-proxy');
 const { createWsUpgradeHandler } = require('./proxy/ws-upgrade');
+const { createWsTracker } = require('./proxy/ws-tracker');
 
 const { handleHealthz } = require('./routes/health');
 const { handleUiPrefs } = require('./routes/ui-prefs');
@@ -106,7 +109,13 @@ function createApp(deps = {}) {
   const getConfigState = deps.getConfigState || (() => (deps.configState || gatewayConfig.getConfigState()));
   const runtimeConfig = buildRuntimeConfig(persisted, deps.env || process.env, capabilities);
 
-  rateLimit.setTrustProxy(runtimeConfig.trustProxy);
+  trustBoundary.configureTrustBoundary({
+    trustProxy: runtimeConfig.trustProxy,
+    trustedProxies: runtimeConfig.trustedProxies,
+    clientIpHeader: runtimeConfig.clientIpHeader
+  });
+  const ipAclManager = deps.ipAclManager || createIpAclManager(runtimeConfig.ipAcl);
+  const wsTracker = deps.wsTracker || createWsTracker();
 
   if (!getConfigState().locked && runtimeConfig.authTokenSource !== 'env' && persisted.authToken !== undefined) {
     session.updateAuthToken(persisted.authToken);
@@ -161,6 +170,8 @@ function createApp(deps = {}) {
     pluginManager,
     dshProxy,
     vncProxy,
+    ipAclManager,
+    wsTracker,
     getConfigState,
     getWatchdogStatusSafe,
     getToolCacheHealer: () => toolCacheHealer,
@@ -178,6 +189,19 @@ function createApp(deps = {}) {
     }
     const pathname = parsedUrl.pathname;
     req.url = pathname + parsedUrl.search;
+
+    // 0. IP Access Control List gate (before static assets, login, setup, and auth)
+    // Only true direct loopback connections on /healthz and /__internal/desktop/* bypass ACL.
+    const aclVerdict = ipAclManager.evaluateRequest(req);
+    const isDirectLoopbackExempt =
+      aclVerdict.diagnostics.isDirectLoopback &&
+      (pathname === '/healthz' || pathname.startsWith('/__internal/desktop/'));
+    if (!aclVerdict.allowed && !isDirectLoopbackExempt) {
+      console.warn(
+        `[ip-acl] 拒绝 HTTP 访问: clientIp=${aclVerdict.clientIp} directIp=${aclVerdict.diagnostics.directIp} reason=${aclVerdict.reason} ${req.method} ${pathname}`
+      );
+      return sendError(res, req, new AppError('IP_ACCESS_DENIED', {}, 403));
+    }
 
     // 1. Unauthenticated static UI assets, prefs, favicon, and /healthz (always available, including locked mode)
     if (pathname === '/__ui/prefs' && req.method === 'GET') {
@@ -264,8 +288,15 @@ function createApp(deps = {}) {
       return dshProxy.web(req, res);
     }
 
-    // 8. Unified session/token authentication gate
-    if (!session.checkRequestAuth(req)) {
+    // 8. Unified session/token authentication gate (with rate limiting on Bearer / header token attempts)
+    const authRes = session.authenticateRequestWithRateLimit(req, rateLimit);
+    if (authRes.rateLimited) {
+      if (!res.headersSent) {
+        res.setHeader('Retry-After', String(authRes.retryAfterSec || 60));
+      }
+      return sendError(res, req, new AppError('AUTH_RATE_LIMITED', { retryAfterSec: authRes.retryAfterSec }, 429));
+    }
+    if (!authRes.ok) {
       if (isHtmlNavigation(req)) {
         return sendRedirect(res, '/login?redirect=' + encodeURIComponent(req.url || '/'));
       }
@@ -325,7 +356,9 @@ function createApp(deps = {}) {
     desktopManager,
     isBrowserPluginDisabled: () => isBrowserPluginDisabled(pluginManager),
     dshProxy,
-    vncProxy
+    vncProxy,
+    ipAclManager,
+    wsTracker
   });
 
   const server = http.createServer((req, res) => {
@@ -371,6 +404,9 @@ function createApp(deps = {}) {
     shuttingDown = true;
     const code = typeof exitCode === 'number' ? exitCode : 0;
     console.log('\n[gateway] 正在退出，关闭桌面与 DSH 进程...');
+    try {
+      ipAclManager.dispose();
+    } catch {}
     if (dshWatchdog) {
       try {
         dshWatchdog.stop();
@@ -482,6 +518,8 @@ function createApp(deps = {}) {
     runtimeConfig,
     capabilities,
     services,
+    ipAclManager,
+    wsTracker,
     handleHttpRequest,
     handleUpgrade,
     bootBackgroundServices,

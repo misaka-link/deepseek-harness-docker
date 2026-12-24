@@ -268,6 +268,7 @@ window.__ModuleLoader__.load({
 
     function accountApi(ctx) {
       if (!ctx) return null;
+      try { const a = typeof ctx.get === 'function' ? ctx.get('remote:account') : null; if (a) return a; } catch (e) {}
       try { if (ctx.remote && ctx.remote.account) return ctx.remote.account; } catch (e) {}
       try { const a = typeof ctx.get === 'function' ? ctx.get('remote.account') : null; if (a) return a; } catch (e) {}
       return null;
@@ -288,7 +289,7 @@ window.__ModuleLoader__.load({
           if (j && j.version) { cachedVersion = String(j.version); return cachedVersion; }
         }
       } catch (e) {}
-      cachedVersion = '0.3.0-rc.4';
+      cachedVersion = '0.4.0-alpha.1';
       return cachedVersion;
     }
     function activeLocale(ctx) {

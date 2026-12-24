@@ -55,7 +55,7 @@ async function installVersion(manager, version, onProgress, onLog, options = {})
   }
   version = normalizedVersion;
 
-  // 硬闸门：在安装/归档切换前强制执行兼容策略（< 0.2.3-alpha.2 与 >= 0.4.0-0 硬阻断）
+  // 硬闸门：在安装/归档切换前强制执行兼容策略（< 0.2.3-alpha.2 与 >= 0.5.0-0 硬阻断）
   const compatEval = versionService.evaluateTargetVersion(version);
   if (compatEval.level === 'danger') {
     const errorCode = compatEval.kind === 'engine-unsupported'

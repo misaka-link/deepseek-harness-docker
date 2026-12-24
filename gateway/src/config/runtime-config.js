@@ -7,6 +7,8 @@
  */
 
 const CAPABILITIES = require('../core/capabilities');
+const trustBoundary = require('../auth/trust-boundary');
+const { normalizeAclMode } = require('../auth/ip-acl');
 const {
   normalizePruneMode,
   normalizePruneExtra,
@@ -39,6 +41,16 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
     envTrustProxyRaw === 'true' ||
     envTrustProxyRaw === '0' ||
     envTrustProxyRaw === 'false';
+  const envTrustedProxiesRaw = env.TRUSTED_PROXIES !== undefined ? String(env.TRUSTED_PROXIES).trim() : '';
+  const envClientIpHeaderRaw = env.CLIENT_IP_HEADER !== undefined ? String(env.CLIENT_IP_HEADER).trim().toLowerCase() : '';
+  const hasExplicitClientIpHeaderEnv = Boolean(envClientIpHeaderRaw && trustBoundary.VALID_CLIENT_IP_HEADERS.has(envClientIpHeaderRaw));
+
+  const envIpAclModeRaw = env.IP_ACL_MODE !== undefined ? String(env.IP_ACL_MODE).trim().toLowerCase() : '';
+  const hasExplicitIpAclModeEnv = ['off', 'denylist', 'allowlist', 'both'].includes(envIpAclModeRaw);
+  const envIpAllowlistRaw = env.IP_ALLOWLIST !== undefined ? String(env.IP_ALLOWLIST).trim() : '';
+  const envIpDenylistRaw = env.IP_DENYLIST !== undefined ? String(env.IP_DENYLIST).trim() : '';
+  const envIpEmergencyRaw = env.IP_ALLOWLIST_EMERGENCY !== undefined ? String(env.IP_ALLOWLIST_EMERGENCY).trim() : '';
+
   const envOauthPubRaw = env.OAUTH_CALLBACK_PUBLIC !== undefined ? String(env.OAUTH_CALLBACK_PUBLIC).trim().toLowerCase() : '';
   const hasExplicitOauthPubEnv =
     envOauthPubRaw === '1' ||
@@ -98,6 +110,56 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
     ? (envTrustProxyRaw === '1' || envTrustProxyRaw === 'true')
     : (cfg.trustProxy === true || cfg.trustProxy === '1' || cfg.trustProxy === 'true');
 
+  const persistedTrustedProxies = trustBoundary.compileIpRules(cfg.trustedProxies).valid;
+  const trustedProxiesSource = envTrustedProxiesRaw
+    ? 'env'
+    : (Array.isArray(cfg.trustedProxies) && cfg.trustedProxies.length > 0 ? 'persisted' : 'default');
+  const trustedProxies = envTrustedProxiesRaw
+    ? trustBoundary.compileIpRules(envTrustedProxiesRaw).valid
+    : persistedTrustedProxies;
+
+  const clientIpHeaderSource = hasExplicitClientIpHeaderEnv
+    ? 'env'
+    : (cfg.clientIpHeader ? 'persisted' : 'default');
+  const clientIpHeader = hasExplicitClientIpHeaderEnv
+    ? trustBoundary.normalizeClientIpHeader(envClientIpHeaderRaw)
+    : trustBoundary.normalizeClientIpHeader(cfg.clientIpHeader);
+
+  const persistedAcl = cfg.ipAcl && typeof cfg.ipAcl === 'object' ? cfg.ipAcl : {};
+  const ipAclModeSource = hasExplicitIpAclModeEnv
+    ? 'env'
+    : (persistedAcl.mode !== undefined ? 'persisted' : 'default');
+  const ipAclMode = hasExplicitIpAclModeEnv
+    ? normalizeAclMode(envIpAclModeRaw)
+    : normalizeAclMode(persistedAcl.mode);
+
+  const ipAllowlistSource = envIpAllowlistRaw
+    ? 'env'
+    : (Array.isArray(persistedAcl.allowlist) && persistedAcl.allowlist.length > 0 ? 'persisted' : 'default');
+  const ipAllowlist = envIpAllowlistRaw
+    ? trustBoundary.compileIpRules(envIpAllowlistRaw).valid
+    : trustBoundary.compileIpRules(persistedAcl.allowlist).valid;
+
+  const ipDenylistSource = envIpDenylistRaw
+    ? 'env'
+    : (Array.isArray(persistedAcl.denylist) && persistedAcl.denylist.length > 0 ? 'persisted' : 'default');
+  const ipDenylist = envIpDenylistRaw
+    ? trustBoundary.compileIpRules(envIpDenylistRaw).valid
+    : trustBoundary.compileIpRules(persistedAcl.denylist).valid;
+
+  const ipEmergencyAllowlist = envIpEmergencyRaw
+    ? trustBoundary.compileIpRules(envIpEmergencyRaw).valid
+    : [];
+  const ipBypassLoopback = persistedAcl.bypassLoopback !== false;
+
+  const ipAcl = {
+    mode: ipAclMode,
+    allowlist: ipAllowlist,
+    denylist: ipDenylist,
+    emergencyAllowlist: ipEmergencyAllowlist,
+    bypassLoopback: ipBypassLoopback
+  };
+
   const oauthCallbackPublicSource = hasExplicitOauthPubEnv
     ? 'env'
     : (cfg.oauthCallbackPublic !== undefined ? 'persisted' : 'default');
@@ -139,6 +201,11 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
     publicHostSource,
     trustProxy,
     trustProxySource,
+    trustedProxies,
+    trustedProxiesSource,
+    clientIpHeader,
+    clientIpHeaderSource,
+    ipAcl,
     oauthCallbackPublic,
     oauthCallbackPublicSource,
     mcpOauthCallbackPublic,
@@ -157,6 +224,12 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
       vncPath: vncPathSource,
       authToken: authTokenSource,
       trustProxy: trustProxySource,
+      trustedProxies: trustedProxiesSource,
+      clientIpHeader: clientIpHeaderSource,
+      ipAclMode: ipAclModeSource,
+      ipAllowlist: ipAllowlistSource,
+      ipDenylist: ipDenylistSource,
+      ipEmergencyAllowlist: envIpEmergencyRaw ? 'env' : 'default',
       publicHost: publicHostSource,
       oauthCallbackPublic: oauthCallbackPublicSource,
       mcpOauthCallbackPublic: mcpOauthCallbackPublicSource

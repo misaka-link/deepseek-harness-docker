@@ -7,6 +7,8 @@
 
 const wsOrigin = require('../auth/ws-origin');
 const session = require('../auth/session');
+const rateLimit = require('../auth/rate-limit');
+const trustBoundary = require('../auth/trust-boundary');
 const setupGate = require('../auth/setup-gate');
 
 function isVncWebSocketPath(pathname, vncPath = '/vnc') {
@@ -22,7 +24,9 @@ function createWsUpgradeHandler({
   desktopManager,
   isBrowserPluginDisabled,
   dshProxy,
-  vncProxy
+  vncProxy,
+  ipAclManager = null,
+  wsTracker = null
 }) {
   return async function handleUpgrade(req, socket, head) {
     const rawUrl = req.url || '/';
@@ -36,6 +40,22 @@ function createWsUpgradeHandler({
     }
     const pathname = parsedUrl.pathname;
     req.url = pathname + parsedUrl.search;
+
+    // -1. IP Access Control List gate (runs first, before locked/setup/CSWSH/auth)
+    let clientDiag = null;
+    if (ipAclManager && typeof ipAclManager.evaluateRequest === 'function') {
+      const aclVerdict = ipAclManager.evaluateRequest(req);
+      clientDiag = aclVerdict.diagnostics;
+      if (!aclVerdict.allowed) {
+        console.warn(
+          `[ip-acl] 拒绝 WebSocket 连接: clientIp=${aclVerdict.clientIp} directIp=${aclVerdict.diagnostics.directIp} reason=${aclVerdict.reason} ${pathname}`
+        );
+        socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+        return;
+      }
+    } else {
+      clientDiag = trustBoundary.inspectClientIp(req);
+    }
 
     // 0. Fail-closed locked gate
     const cfgState = typeof getConfigState === 'function' ? getConfigState() : { locked: false };
@@ -56,8 +76,13 @@ function createWsUpgradeHandler({
       return;
     }
 
-    // 3. Authentication check
-    if (!session.checkRequestAuth(req)) {
+    // 3. Authentication check (with rate limiting on Bearer / header token attempts)
+    const authRes = session.authenticateRequestWithRateLimit(req, rateLimit);
+    if (authRes.rateLimited) {
+      socket.end(`HTTP/1.1 429 Too Many Requests\r\nRetry-After: ${authRes.retryAfterSec || 60}\r\nConnection: close\r\n\r\n`);
+      return;
+    }
+    if (!authRes.ok) {
       socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
       return;
     }
@@ -102,6 +127,14 @@ function createWsUpgradeHandler({
           }
         });
       }
+      if (wsTracker && typeof wsTracker.track === 'function') {
+        wsTracker.track(socket, {
+          clientIp: clientDiag.clientIp,
+          directIp: clientDiag.directIp,
+          isDirectLoopback: clientDiag.isDirectLoopback,
+          pathname
+        });
+      }
       return vncProxy.ws(req, socket, head);
     }
 
@@ -126,6 +159,14 @@ function createWsUpgradeHandler({
           clearTimeout(req.__dshWsTimer);
           req.__dshWsTimer = null;
         }
+      });
+    }
+    if (wsTracker && typeof wsTracker.track === 'function') {
+      wsTracker.track(socket, {
+        clientIp: clientDiag.clientIp,
+        directIp: clientDiag.directIp,
+        isDirectLoopback: clientDiag.isDirectLoopback,
+        pathname
       });
     }
     dshProxy.ws(req, socket, head);

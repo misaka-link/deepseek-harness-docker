@@ -45,7 +45,12 @@ const KNOWN_REMOVED_BUNDLES = Object.freeze([
   '@deepseek-ai/dsh-fs-env',
   '@deepseek-ai/dsh-client-ui-rewind',
   '@deepseek-ai/dsh-personalized-recommendations',
-  '@deepseek-ai/dsh-cua-bundle'
+  '@deepseek-ai/dsh-cua-bundle',
+  '@deepseek-ai/dsh-experimental-ralph-bundle',
+  '@deepseek-ai/dsh-agent-tool-presentation',
+  '@deepseek-ai/dsh-tool-workflow',
+  '@deepseek-ai/dsh-workflow-ptc',
+  '@deepseek-ai/dsh-client-ui-workflow-run'
 ]);
 
 function defaultInstallAnchors(env = process.env) {

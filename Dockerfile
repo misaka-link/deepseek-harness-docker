@@ -66,9 +66,9 @@ RUN USE_CHINA_MIRROR="${USE_CHINA_MIRROR}" /usr/local/sbin/dsh-apt-install \
       curl
 
 # 全局安装 DeepSeek Harness 官方 CLI 与 pnpm (固定版本 + 校验完整性 + 安装期不执行包脚本)
-ARG DSH_VERSION="0.3.0-rc.4"
+ARG DSH_VERSION="0.4.0-alpha.1"
 ARG PNPM_VERSION="12.5.1"
-ARG DSH_INTEGRITY="sha512-oFCpk2UMNSwwVECCq7HIbOD7zwg7z9CXkaDKXhUd00AdsE7fG6WFd4P32AN+qmO+uwvloK5QqHMReu1823p37Q=="
+ARG DSH_INTEGRITY="sha512-eKYEVAZzrTwGUa2dxWD6Gwc3jWJPj0zrnuyYVIjfkUFg+Cb6dxSsrHDDGhFjTuOzq6ZK/Y/YB+ldmkU0mr+tjw=="
 RUN set -eux; \
     TARGET_PKG="@deepseek-ai/dsh@${DSH_VERSION}"; \
     echo "===> [builder] 正在安装 DeepSeek Harness 官方核心: ${TARGET_PKG} (pnpm@${PNPM_VERSION})..."; \
@@ -109,6 +109,7 @@ RUN set -eux; \
       fi; \
     done; \
     find /usr/local/lib/node_modules -name "spawn-helper" -exec chmod 0755 {} + 2>/dev/null || true; \
+    find /usr/local/lib/node_modules -name "landlock-run" -exec chmod 0755 {} + 2>/dev/null || true; \
     find /usr/local/lib/node_modules -name "ensure-spawn-helper.mjs" -exec node {} + 2>/dev/null || true; \
     npm cache clean --force && rm -rf /root/.npm /root/.cache/node-gyp /tmp/*
 
@@ -405,6 +406,7 @@ RUN set -eux; \
       fi; \
     done; \
     find /usr/local/lib/node_modules -name "spawn-helper" -exec chmod 0755 {} + 2>/dev/null || true; \
+    find /usr/local/lib/node_modules -name "landlock-run" -exec chmod 0755 {} + 2>/dev/null || true; \
     find /usr/local/lib/node_modules -name "ensure-spawn-helper.mjs" -exec node {} + 2>/dev/null || true; \
     dsh --version || node -e "console.log(require('/usr/local/lib/node_modules/@deepseek-ai/dsh/package.json').version)"; \
     # 【0.2.3-alpha.1 起】内置 DSH 的 engines.node 收紧为 ^24.22.3 || >=26.13.1（含 2026-11 内置 undici 安全修复）。\
@@ -415,6 +417,9 @@ RUN set -eux; \
     ARCH_TAG="$(node -p 'process.arch')"; \
     test -d "/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@koromix/koffi-linux-${ARCH_TAG}" \
       || { echo "错误: 缺少当前架构 (linux-${ARCH_TAG}) 的原生包 @koromix/koffi-linux-${ARCH_TAG}；请确认 npm 安装在目标架构上下文执行" >&2; exit 1; }; \
+    test -d "/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/node-addon-system-linux-${ARCH_TAG}" \
+      || test -d "/usr/local/lib/node_modules/@deepseek-ai/node-addon-system-linux-${ARCH_TAG}" \
+      || { echo "错误: 缺少当前架构 (linux-${ARCH_TAG}) 的原生包 @deepseek-ai/node-addon-system-linux-${ARCH_TAG}" >&2; exit 1; }; \
     echo "===> 原生架构包自检通过: linux-${ARCH_TAG}"
 
 # 4. 创建必要目录结构 (条件化 Chromium 与 Go 目录)

@@ -132,8 +132,10 @@ function isProtectedFile(filePath, fileName) {
   // 【Issue #11 / DQ5】跨架构原生件白名单：误删会导致 arm64 启动期 Cannot find the native Koffi module
   if (filePath.includes(`${path.sep}@koromix${path.sep}`)) return true;
   if (/@vscode[\/\\]ripgrep-linux-[^/\\]+[\/\\]bin[\/\\]/.test(filePath)) return true;
-  // *.so 只在 sherpa-onnx-* 包内允许删除（由 pruneDirectory 的规则限定），其余一律保护
-  if (fileName.endsWith('.so') && !filePath.includes('sherpa-onnx-')) return true;
+  if (/@deepseek-ai[\/\\]node-addon-system-linux-[^/\\]+[\/\\]bin[\/\\]/.test(filePath)) return true;
+  if (/@img[\/\\]sharp-libvips-linux-[^/\\]+[\/\\]lib[\/\\]/.test(filePath)) return true;
+  // *.so 及带版本后缀的 *.so.<ver> 仅在 sherpa-onnx-* 包内允许删除，其余一律保护
+  if ((fileName.endsWith('.so') || /\.so\.[0-9.]+$/.test(fileName)) && !filePath.includes('sherpa-onnx-')) return true;
 
   return false;
 }

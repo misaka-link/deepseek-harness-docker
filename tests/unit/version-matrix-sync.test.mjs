@@ -32,14 +32,16 @@ const ok = (cond, msg, detail) => {
 
 const meta = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8'));
 const compatV1 = meta.compatibilityV1 || {};
-const compat = meta.compatibilityV2 || compatV1;
+const compatV2 = meta.compatibilityV2 || {};
+const compat = meta.compatibilityV3 || compatV2;
 const recommended = compat.recommendedDsh;
 const range = compat.supportedDshRange;
 const adapted = compat.adaptedVersions || [];
 
-console.log('\n=== A. version.json#compatibilityV2 / compatibilityV1 一致性 ===');
+console.log('\n=== A. version.json#compatibilityV3 / V2 / V1 一致性 ===');
 ok(compatV1.schema === 1, 'compatibilityV1.schema === 1（冻结保护 v1.0.0~v1.0.3）');
-ok(compat.schema === 2, 'compatibilityV2.schema === 2');
+ok(compatV2.schema === 2, 'compatibilityV2.schema === 2（冻结保护 v1.0.4~v1.0.6）');
+ok(compat.schema === 3, 'compatibilityV3.schema === 3');
 ok(compat.minDsh === '0.2.3-alpha.2', `minDsh === 0.2.3-alpha.2 (actual ${compat.minDsh})`);
 ok(typeof recommended === 'string' && adapted.includes(recommended) && adapted[0] === recommended, `adaptedVersions 置顶 recommendedDsh (${recommended})`);
 ok(meta?.supply?.dshVersion && adapted.includes(meta.supply.dshVersion), `supply.dshVersion (${meta?.supply?.dshVersion}) 在 adaptedVersions 中`);

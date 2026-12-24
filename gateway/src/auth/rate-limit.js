@@ -1,55 +1,35 @@
 'use strict';
 
 /**
- * IP-based authentication rate limiting with proxy trust boundary and TTL cleanup.
+ * IP-based authentication rate limiting with unified trust-boundary IP resolution and TTL cleanup.
  */
 
-const net = require('net');
+const trustBoundary = require('./trust-boundary');
 
 const failedAttempts = new Map(); // ip -> { count, firstAttempt, lockedUntil, lastSeen }
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_WINDOW_MS = 60 * 1000;
 const ATTEMPT_TTL_MS = 10 * 60 * 1000;
 
-let TRUST_PROXY = process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true';
-
 function setTrustProxy(value) {
-  TRUST_PROXY = value === true || value === '1' || value === 'true';
+  trustBoundary.setTrustProxy(value);
 }
 
 function getTrustProxy() {
-  return TRUST_PROXY;
+  return trustBoundary.getTrustProxy();
 }
 
 function normalizeIp(raw) {
-  if (typeof raw !== 'string') return '';
-  let ip = raw.trim();
-  if (!ip) return '';
-  if (ip.startsWith('[')) {
-    const end = ip.indexOf(']');
-    if (end > 0) ip = ip.slice(1, end);
-  } else if (/^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(ip)) {
-    ip = ip.slice(0, ip.lastIndexOf(':'));
-  }
-  if (ip.startsWith('::ffff:')) ip = ip.slice(7);
-  return net.isIP(ip) ? ip : '';
+  return trustBoundary.normalizeIp(raw);
 }
 
 /**
- * Resolve client IP for rate limiting.
- * Uses socket peer address by default; only uses rightmost valid IP in X-Forwarded-For
- * when TRUST_PROXY is explicitly enabled.
+ * Resolve client IP for rate limiting via the unified trust-boundary engine.
+ * Only honors forwarded headers when trustProxy is enabled AND the direct socket peer
+ * belongs to trustedProxies CIDR.
  */
-function resolveClientIp(req) {
-  const direct = normalizeIp(req && req.socket && req.socket.remoteAddress) || 'unknown';
-  if (!TRUST_PROXY) return direct;
-
-  const header = req && req.headers && req.headers['x-forwarded-for'];
-  if (typeof header !== 'string' || !header.trim()) return direct;
-
-  const parts = header.split(',').map((s) => normalizeIp(s)).filter(Boolean);
-  if (parts.length === 0) return direct;
-  return parts[parts.length - 1];
+function resolveClientIp(req, overrideConfig = null) {
+  return trustBoundary.resolveClientIp(req, overrideConfig);
 }
 
 function checkRateLimit(clientIp) {

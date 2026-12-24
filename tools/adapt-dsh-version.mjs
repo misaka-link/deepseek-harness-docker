@@ -63,10 +63,12 @@ function updateVersionJson(text, v, integrity, distTags) {
   data.supply.dshIntegrity = integrity;
   data.supply.note = '供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件配置为 latest，每次构建拉取最新社区版本。dshVersion ' + v + ' 来源 ' + describeDistTags(distTags) + '。';
 
-  // 更新当前活跃兼容矩阵 compatibilityV2（若不存在则回退 compatibilityV1），保留冻结的历史块供旧版容器前向兼容
-  const activeCompat = (data.compatibilityV2 && typeof data.compatibilityV2 === 'object')
-    ? data.compatibilityV2
-    : ((data.compatibilityV1 && typeof data.compatibilityV1 === 'object') ? data.compatibilityV1 : null);
+  // 更新当前活跃兼容矩阵 compatibilityV3（回退 V2 / V1），保留冻结的历史块供旧版容器前向兼容
+  const activeCompat = (data.compatibilityV3 && typeof data.compatibilityV3 === 'object')
+    ? data.compatibilityV3
+    : ((data.compatibilityV2 && typeof data.compatibilityV2 === 'object')
+      ? data.compatibilityV2
+      : ((data.compatibilityV1 && typeof data.compatibilityV1 === 'object') ? data.compatibilityV1 : null));
   if (activeCompat) {
     const minDsh = activeCompat.minDsh || '0.2.3-alpha.2';
     activeCompat.recommendedDsh = v;

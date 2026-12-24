@@ -4,6 +4,20 @@
 
 ---
 
+## [v1.0.7] - 2026-12-24
+
+### 新增特性与优化
+- **内置 DSH 核心升级至 `@deepseek-ai/dsh@0.4.0-alpha.1`**：同步更新供应链 SHA-512 完整性哈希与内置容器助手默认回退版本（并优先读取 `remote:account` 服务名）；新增 `compatibilityV3` 版本兼容矩阵（推荐版本 `0.4.0-alpha.1`，兼容范围 `>=0.2.3-alpha.2 <=0.4.0-alpha.1`，大版本破坏性拦截上界提升至 `>=0.5.0-0`），同时冻结 `compatibilityV2` 以保护存量 `v1.0.4~v1.0.6` 容器。
+- **新增网关统一真实 IP 解析引擎与连接诊断**：支持按 `TRUSTED_PROXIES` CIDR 校验直连来源、`CLIENT_IP_HEADER`（`x-forwarded-for` / `cf-connecting-ip` / `x-real-ip` / `true-client-ip` / `auto`）与反代部署场景预设，并在管理后台「网络与访问控制」面板提供实时连接诊断条（展示直连 IP、反代信任状态、解析出的真实 IP 与转发头来源）。
+- **新增热生效 IP 黑白名单访问控制**：支持 `off` / `denylist` / `allowlist` / `both`（拒绝优先）四种模式与 IPv4/IPv6 CIDR 规则，可通过环境变量（`IP_ACL_MODE` / `IP_ALLOWLIST` / `IP_DENYLIST` / `IP_ALLOWLIST_EMERGENCY`）覆盖逃生；管理后台支持防自锁保存预检、启用白名单后 60 秒二次确认自动回滚以及规则生效时实时踢断被拒绝 IP 的活跃 WebSocket 连接。
+
+### 缺陷修复与兼容加固
+- **修复网关信任边界与鉴权限流盲区**：仅当直连来源命中 `trustedProxies` 且启用 `trustProxy` 时才采信 `X-Forwarded-For` 与 `X-Forwarded-Proto`（杜绝公网直连伪造转发头与 `Secure` Cookie 判定）；将 `Authorization: Bearer` 与 `X-DSH-Token` 鉴权路径纳入与登录口令一致的限流保护。
+- **适配 `0.4.0-alpha.1` 官方目录与原生依赖变更**：将退役的 `@deepseek-ai/dsh-experimental-ralph-bundle` 及 4 个已移除内部包纳入 `stale-bundles` 自动清理清单；管理控制台插件管理器常驻拦截非 Web 桌面宿主包 `@deepseek-ai/dsh-desktop-host`；`Dockerfile` 与 `scripts/prune-runtime-deps.mjs` 补齐 `node-addon-system-linux-*`（`landlock-run` 权限与跨架构完整性检查）及 `sharp-libvips-linux-*/lib`（`libvips-cpp.so.*`）保护。
+
+### 行为变更说明
+- **上游 `0.4.0-alpha.1` 存储域单向升级提示**：上游 `0.4.0-alpha.1` 会将 `workspace` / `schedule` 等存储结构单向升级至 v3；如需从 `0.4.0-alpha.1` 回退至 `0.3.x`，请在升级前创建快照并连同数据卷快照一并还原。
+
 ## [v1.0.6] - 2026-12-19
 
 ### 新增特性与优化

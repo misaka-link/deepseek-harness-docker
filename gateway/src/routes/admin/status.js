@@ -7,6 +7,7 @@
  */
 
 const session = require('../../auth/session');
+const trustBoundary = require('../../auth/trust-boundary');
 const { negotiateLocale } = require('../../i18n/negotiate');
 const { getErrorCatalog } = require('../../i18n/errors');
 const { sendJson } = require('../../http/respond');
@@ -15,7 +16,7 @@ const routes = [
   {
     method: 'GET',
     path: '/api/status',
-    handler({ res, runtimeConfig, capabilities, versionService, dshManager, desktopManager }) {
+    handler({ req, res, runtimeConfig, capabilities, versionService, dshManager, desktopManager, ipAclManager, wsTracker }) {
       const npmRegistry =
         (dshManager && typeof dshManager.getNpmRegistry === 'function' ? dshManager.getNpmRegistry() : '') ||
         runtimeConfig.npmRegistry ||
@@ -53,6 +54,14 @@ const routes = [
         authToken: session.isAuthEnabled() && session.getAuthToken() ? '******' : '',
         hasAuthToken: Boolean(session.getAuthToken()),
         trustProxy: Boolean(runtimeConfig.trustProxy),
+        trustedProxies: Array.isArray(runtimeConfig.trustedProxies) ? runtimeConfig.trustedProxies : [],
+        effectiveTrustedProxies: trustBoundary.getTrustBoundaryConfig().effectiveTrustedProxies,
+        defaultTrustedProxies: [...trustBoundary.DEFAULT_TRUSTED_PROXIES],
+        clientIpHeader: runtimeConfig.clientIpHeader || 'x-forwarded-for',
+        ipAcl: ipAclManager ? ipAclManager.getConfig() : runtimeConfig.ipAcl,
+        clientDiagnostics: trustBoundary.inspectClientIp(req),
+        pendingSecurityConfirm: ipAclManager ? ipAclManager.getPendingConfirmation() : null,
+        activeWsCount: wsTracker ? wsTracker.getStats().activeCount : 0,
         publicHost: Array.isArray(runtimeConfig.publicHosts) ? runtimeConfig.publicHosts.join(', ') : '',
         oauthCallbackPublic: Boolean(runtimeConfig.oauthCallbackPublic),
         mcpOauthCallbackPublic: Boolean(runtimeConfig.mcpOauthCallbackPublic),

@@ -1,0 +1,194 @@
+#!/usr/bin/env node
+/**
+ * DSH 0.4.0-alpha.1 适配专项回归单测：
+ *   1. stale-bundles.cjs 在 conservative (known) 模式下自动清理 0.4.0-alpha.1 退役/移除包
+ *   2. plugin-manager.js 拦截 dsh-desktop-host 与退役 dsh-experimental-ralph-bundle
+ *   3. prune-runtime-deps.mjs 显式保护 node-addon-system-linux-* (landlock-run/system.node) 与 libvips-cpp.so.<ver>
+ *   4. dsh-container-helper 兼容 remote:account 新服务名与默认版本回退
+ *   5. compat-policy.js 四代兼容块契约（V3 放行 0.4.0-alpha.1 且拦 >=0.5.0-0；冻结 V2 仍拦 >=0.4.0-0）
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '../..');
+
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-040-adapt-'));
+let pass = 0;
+let fail = 0;
+
+async function check(name, fn) {
+  try {
+    await fn();
+    console.log('   ✔ ' + name);
+    pass++;
+  } catch (err) {
+    console.log('   ❌ ' + name + '  → ' + ((err && err.stack) || err));
+    fail++;
+  }
+}
+
+try {
+  console.log('\n=== 1. 0.4.0-alpha.1 退役/移除包自动清理 (stale-bundles.cjs) ===');
+  await check('known 模式清理 dsh-experimental-ralph-bundle 及 4 个移除内部包，保留核心与已解析可选包', () => {
+    const stale = require(path.join(root, 'scripts/lib/stale-bundles.cjs'));
+    const fakeInstallDir = path.join(tmpRoot, 'fake-core');
+    const anchor = path.join(fakeInstallDir, 'node_modules/@deepseek-ai/dsh/package.json');
+    fs.mkdirSync(path.dirname(anchor), { recursive: true });
+    fs.writeFileSync(anchor, JSON.stringify({ name: '@deepseek-ai/dsh', version: '0.4.0-alpha.1' }));
+
+    // Only dsh-timeline exists on disk; the 5 removed packages do not exist
+    const keptDir = path.join(fakeInstallDir, 'node_modules/@deepseek-ai/dsh-timeline');
+    fs.mkdirSync(keptDir, { recursive: true });
+    fs.writeFileSync(path.join(keptDir, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-timeline', version: '0.4.0-alpha.1' }));
+
+    const profileDir = path.join(tmpRoot, 'profile-a');
+    fs.mkdirSync(profileDir, { recursive: true });
+    const pkg = {
+      name: 'dsh-profile-web',
+      dsh: {
+        profile: {
+          bundles: [
+            '@deepseek-ai/dsh-base',
+            '@deepseek-ai/dsh-web-app',
+            '@deepseek-ai/dsh-timeline',
+            '@deepseek-ai/dsh-experimental-ralph-bundle',
+            '@deepseek-ai/dsh-agent-tool-presentation',
+            '@deepseek-ai/dsh-tool-workflow',
+            '@deepseek-ai/dsh-workflow-ptc',
+            '@deepseek-ai/dsh-client-ui-workflow-run'
+          ]
+        }
+      }
+    };
+
+    const res = stale.pruneStaleBundles(pkg, {
+      profileDir,
+      mode: 'known',
+      installAnchors: [anchor]
+    });
+
+    assert.deepEqual(res.pruned, [
+      '@deepseek-ai/dsh-experimental-ralph-bundle',
+      '@deepseek-ai/dsh-agent-tool-presentation',
+      '@deepseek-ai/dsh-tool-workflow',
+      '@deepseek-ai/dsh-workflow-ptc',
+      '@deepseek-ai/dsh-client-ui-workflow-run'
+    ]);
+    assert.deepEqual(pkg.dsh.profile.bundles, [
+      '@deepseek-ai/dsh-base',
+      '@deepseek-ai/dsh-web-app',
+      '@deepseek-ai/dsh-timeline'
+    ]);
+  });
+
+  console.log('\n=== 2. plugin-manager.js 拦截 dsh-desktop-host 与退役 ralph bundle ===');
+  await check('NON_WEB_OFFICIAL_BUNDLES 与 RETIRED_BUNDLES 在 Web 容器中返回 CAPABILITY_UNAVAILABLE', async () => {
+    const coreParent = path.join(tmpRoot, 'pm-core');
+    const scopeDir = path.join(coreParent, 'dsh/node_modules/@deepseek-ai');
+    const officialLib = path.join(scopeDir, 'dsh-official-bundles/lib');
+    fs.mkdirSync(officialLib, { recursive: true });
+    fs.writeFileSync(
+      path.join(officialLib, 'index.js'),
+      [
+        'const OPTIONAL_BUNDLES = ["@deepseek-ai/dsh-timeline"];',
+        'const HIDDEN_BUNDLES = new Set(["@deepseek-ai/dsh-desktop-host"]);',
+        'const DESKTOP_ONLY_BUNDLES = new Set(["@deepseek-ai/dsh-office-frame-forwarding-bundle"]);',
+        'const RETIRED_BUNDLES = new Set(["@deepseek-ai/dsh-experimental-ralph-bundle"]);',
+        'export { OPTIONAL_BUNDLES, HIDDEN_BUNDLES, DESKTOP_ONLY_BUNDLES, RETIRED_BUNDLES };'
+      ].join('\n')
+    );
+
+    const dshHome = path.join(tmpRoot, 'pm-home');
+    const profDir = path.join(dshHome, '.dsh/profiles/web');
+    fs.mkdirSync(profDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(profDir, 'package.json'),
+      JSON.stringify({ name: 'dsh-profile-web', dependencies: {}, dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] } } })
+    );
+
+    const prevHome = process.env.DSH_HOME;
+    const prevDir = process.env.DSH_DIR;
+    const prevCore = process.env.DSH_TEST_CORE_PARENT;
+    process.env.DSH_HOME = dshHome;
+    process.env.DSH_DIR = path.join(dshHome, '.dsh');
+    process.env.DSH_TEST_CORE_PARENT = coreParent;
+    try {
+      const pm = require(path.join(root, 'gateway/src/plugins/plugin-manager.js'));
+      await assert.rejects(
+        () => pm.togglePlugin('@deepseek-ai/dsh-desktop-host', true),
+        (err) => err && (err.errorCode === 'CAPABILITY_UNAVAILABLE' || err.code === 'CAPABILITY_UNAVAILABLE')
+      );
+      await assert.rejects(
+        () => pm.togglePlugin('@deepseek-ai/dsh-experimental-ralph-bundle', true),
+        (err) => err && (err.errorCode === 'CAPABILITY_UNAVAILABLE' || err.code === 'CAPABILITY_UNAVAILABLE')
+      );
+    } finally {
+      if (prevHome === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = prevHome;
+      if (prevDir === undefined) delete process.env.DSH_DIR; else process.env.DSH_DIR = prevDir;
+      if (prevCore === undefined) delete process.env.DSH_TEST_CORE_PARENT; else process.env.DSH_TEST_CORE_PARENT = prevCore;
+    }
+  });
+
+  console.log('\n=== 3. prune-runtime-deps.mjs 原生白名单保护 ===');
+  await check('保护 node-addon-system-linux-* (landlock-run/system.node) 与 libvips-cpp.so.8.18.7，同时裁剪 sherpa-onnx *.so', () => {
+    const pruneRoot = path.join(tmpRoot, 'prune-fixture', 'node_modules');
+    const writeFixture = (rel, content = 'bin') => {
+      const fp = path.join(pruneRoot, rel);
+      fs.mkdirSync(path.dirname(fp), { recursive: true });
+      fs.writeFileSync(fp, content);
+      return fp;
+    };
+
+    const landlock = writeFixture('@deepseek-ai/node-addon-system-linux-x64/bin/landlock-run');
+    const sysNode = writeFixture('@deepseek-ai/node-addon-system-linux-x64/bin/glibc/system.node');
+    const libvips = writeFixture('@img/sharp-libvips-linux-x64/lib/libvips-cpp.so.8.18.7');
+    const sherpaSo = writeFixture('sherpa-onnx-linux-x64/libonnxruntime.so');
+    const dtsFile = writeFixture('@deepseek-ai/dsh-progress-updates/lib/index.d.ts');
+
+    const r = spawnSync(
+      process.execPath,
+      [path.join(root, 'scripts/prune-runtime-deps.mjs'), '--root', pruneRoot, '--level', 'mini', '--json'],
+      { encoding: 'utf8' }
+    );
+    assert.equal(r.status, 0, r.stderr || r.stdout);
+    assert.equal(fs.existsSync(landlock), true, 'landlock-run must be preserved');
+    assert.equal(fs.existsSync(sysNode), true, 'system.node must be preserved');
+    assert.equal(fs.existsSync(libvips), true, 'libvips-cpp.so.8.18.7 must be preserved');
+    assert.equal(fs.existsSync(sherpaSo), false, 'sherpa-onnx .so should be pruned in mini');
+    assert.equal(fs.existsSync(dtsFile), false, '.d.ts should be pruned in mini');
+  });
+
+  console.log('\n=== 4. dsh-container-helper 适配 remote:account 与 0.4.0-alpha.1 默认版本 ===');
+  await check('client.js 优先读取 remote:account 并兼容回落 remote.account，默认兜底版本同步为 0.4.0-alpha.1', () => {
+    const src = fs.readFileSync(path.join(root, 'plugins/dsh-container-helper/client.js'), 'utf8');
+    assert.ok(src.includes("ctx.get('remote:account')"), 'Expected remote:account lookup');
+    assert.ok(src.includes("ctx.get('remote.account')"), 'Expected backward-compatible remote.account fallback');
+    assert.ok(src.includes("cachedVersion = '0.4.0-alpha.1'"), 'Expected updated fallback version 0.4.0-alpha.1');
+  });
+
+  console.log('\n=== 5. compat-policy.js 与 Dockerfile 0.4.0-alpha.1 契约 ===');
+  await check('BREAKING_CEILING 抬升至 0.5.0-0，Dockerfile 同步 0.4.0-alpha.1 哈希与 node-addon-system 自检', () => {
+    const compatPolicy = require(path.join(root, 'gateway/src/dsh/compat-policy.js'));
+    assert.equal(compatPolicy.BREAKING_CEILING, '0.5.0-0');
+    assert.equal(compatPolicy.BREAKING_CEILING_LABEL, '0.5.0');
+
+    const df = fs.readFileSync(path.join(root, 'Dockerfile'), 'utf8');
+    assert.ok(df.includes('ARG DSH_VERSION="0.4.0-alpha.1"'));
+    assert.ok(df.includes('sha512-eKYEVAZzrTwGUa2dxWD6Gwc3jWJPj0zrnuyYVIjfkUFg+Cb6dxSsrHDDGhFjTuOzq6ZK/Y/YB+ldmkU0mr+tjw=='));
+    assert.ok(df.includes('landlock-run'));
+    assert.ok(df.includes('node-addon-system-linux-${ARCH_TAG}'));
+  });
+} finally {
+  fs.rmSync(tmpRoot, { recursive: true, force: true });
+}
+
+console.log('\n────────────────────────────────────────');
+console.log(fail === 0 ? `✅ dsh-040-adaptations 全部通过（${pass}/${pass + fail}）` : `❌ dsh-040-adaptations 失败：${fail} 项`);
+process.exit(fail === 0 ? 0 : 1);

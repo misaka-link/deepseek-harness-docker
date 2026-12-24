@@ -295,8 +295,8 @@ try {
     assert.equal(resolveOAuthCallbackHost({ headers: { host: 'localhost' } }, rcDefault), 'localhost:80');
     assert.equal(resolveOAuthCallbackHost({ headers: { host: '192.0.2.10:3080' } }, rcDefault), 'localhost:3080');
     assert.equal(
-      resolveOAuthCallbackHost({ headers: { host: 'dsh.example.com', 'x-forwarded-proto': 'https', 'x-forwarded-host': 'evil.com:9999', 'x-forwarded-port': '9999' } }, rcDefault),
-      'localhost:443'
+      resolveOAuthCallbackHost({ socket: { remoteAddress: '203.0.113.9' }, headers: { host: 'dsh.example.com', 'x-forwarded-proto': 'https', 'x-forwarded-host': 'evil.com:9999', 'x-forwarded-port': '9999' } }, rcDefault),
+      'localhost:80'
     );
     assert.equal(resolveOAuthCallbackHost({ headers: {} }, rcDefault), 'localhost:3080');
     assert.equal(resolveOAuthCallbackHost({ headers: { host: 'localhost:0' } }, rcDefault), 'localhost:3080');
@@ -305,15 +305,24 @@ try {
     assert.equal(resolveOAuthCallbackHost({ headers: { host: '@127.0.0.1:9999' } }, rcDefault), 'localhost:3080');
     assert.equal(resolveOAuthCallbackHost({ headers: { host: 'evil.com/sub' } }, rcDefault), 'localhost:3080');
 
-    // trustProxy=true 时采信反代注入的 X-Forwarded-Host / X-Forwarded-Port
+    // trustProxy=true 且命中可信代理对端时采信反代注入的 X-Forwarded-Host / X-Forwarded-Port / X-Forwarded-Proto
     const rcTrusted = { proxyPort: 3080, trustProxy: true };
     assert.equal(
-      resolveOAuthCallbackHost({ headers: { host: '127.0.0.1:3080', 'x-forwarded-host': 'dsh.example.com:8443', 'x-forwarded-proto': 'https' } }, rcTrusted),
+      resolveOAuthCallbackHost({ socket: { remoteAddress: '127.0.0.1' }, headers: { host: '127.0.0.1:3080', 'x-forwarded-host': 'dsh.example.com:8443', 'x-forwarded-proto': 'https' } }, rcTrusted),
       'localhost:8443'
     );
     assert.equal(
-      resolveOAuthCallbackHost({ headers: { host: 'localhost', 'x-forwarded-port': '8443', 'x-forwarded-proto': 'https' } }, rcTrusted),
+      resolveOAuthCallbackHost({ socket: { remoteAddress: '127.0.0.1' }, headers: { host: 'localhost', 'x-forwarded-port': '8443', 'x-forwarded-proto': 'https' } }, rcTrusted),
       'localhost:8443'
+    );
+    assert.equal(
+      resolveOAuthCallbackHost({ socket: { remoteAddress: '127.0.0.1' }, headers: { host: 'dsh.example.com', 'x-forwarded-proto': 'https' } }, rcTrusted),
+      'localhost:443'
+    );
+    // trustProxy=true 但直连对端为公网非可信 IP 时，仍拒绝转发头伪造
+    assert.equal(
+      resolveOAuthCallbackHost({ socket: { remoteAddress: '203.0.113.9' }, headers: { host: 'dsh.example.com', 'x-forwarded-host': 'evil.com:9999', 'x-forwarded-proto': 'https' } }, rcTrusted),
+      'localhost:80'
     );
   });
 
@@ -421,7 +430,9 @@ try {
     assert.equal(rForm.status, 200);
     assert.equal(state.lastSeenHost, 'localhost:80');
 
-    // 2) 浏览器 HSTS 将 http://localhost:80 升级为 https://localhost（即使经由 HTTPS 反代首次尝试 :443 返回 SPA 200 也能回退 :80）
+    // 2) 浏览器 HSTS 将 http://localhost:80 升级为 https://localhost（经可信 HTTPS 反代首次尝试 :443 返回 SPA 200 也能回退 :80）
+    const trustBoundary = require(path.join(root, 'gateway/src/auth/trust-boundary.js'));
+    trustBoundary.setTrustProxy(true);
     state.unmatchedSpa200 = true;
     resetSeen();
     const hstsBody = JSON.stringify({ link: 'https://localhost/oauth/callback?code=ok&state=valid_state_1' });
@@ -435,6 +446,7 @@ try {
       body: hstsBody
     });
     state.unmatchedSpa200 = false;
+    trustBoundary.setTrustProxy(false);
     assert.equal(rHsts.status, 200);
     assert.deepEqual(state.seenHosts, ['localhost:443', 'localhost:80']);
   });
@@ -613,9 +625,14 @@ try {
 
     resetSeen();
     state.attemptOrigin = 'http://localhost:443';
+    const trustBoundary = require(path.join(root, 'gateway/src/auth/trust-boundary.js'));
+    app.runtimeConfig.trustProxy = true;
+    trustBoundary.setTrustProxy(true);
     const rTls = await rawRequest(gwPort, '/oauth/callback?code=ok&state=valid_state_1', {
       headers: { host: 'dsh.example.com', 'x-forwarded-proto': 'https' }
     });
+    app.runtimeConfig.trustProxy = false;
+    trustBoundary.setTrustProxy(false);
     assert.equal(rTls.status, 302);
     assert.equal(state.lastSeenHost, 'localhost:443');
   });

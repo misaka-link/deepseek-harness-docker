@@ -10,6 +10,7 @@
 
 const httpProxy = require('http-proxy');
 const session = require('../auth/session');
+const trustBoundary = require('../auth/trust-boundary');
 const { negotiateLocale } = require('../i18n/negotiate');
 const { translateServerMessage } = require('../i18n/errors');
 const { renderUpstreamTimeoutPage, renderUpstreamBadGatewayPage } = require('../http/pages');
@@ -35,8 +36,8 @@ function shouldDowngradeEncodingForHtml(pathname) {
 function resolveOAuthCallbackHost(req, runtimeConfig) {
   const fallbackPort = (runtimeConfig && Number(runtimeConfig.proxyPort)) || 3080;
   const headers = (req && req.headers) || {};
-  const trustProxy = Boolean(runtimeConfig && runtimeConfig.trustProxy);
-  const xfh = trustProxy && typeof headers['x-forwarded-host'] === 'string'
+  const trustedPeer = trustBoundary.isTrustedProxyPeer(req, runtimeConfig);
+  const xfh = trustedPeer && typeof headers['x-forwarded-host'] === 'string'
     ? headers['x-forwarded-host'].split(',')[0].trim()
     : '';
   const rawHost = xfh || String(headers.host || '').trim();
@@ -46,7 +47,7 @@ function resolveOAuthCallbackHost(req, runtimeConfig) {
     return 'localhost:' + fallbackPort;
   }
 
-  const isSecure = session.isSecureRequest(req);
+  const isSecure = session.isSecureRequest(req, runtimeConfig);
   const scheme = isSecure ? 'https://' : 'http://';
   let parsed;
   try {
@@ -60,7 +61,7 @@ function resolveOAuthCallbackHost(req, runtimeConfig) {
   }
 
   let port = parsed.port;
-  if (!port && trustProxy && typeof headers['x-forwarded-port'] === 'string') {
+  if (!port && trustedPeer && typeof headers['x-forwarded-port'] === 'string') {
     const xfp = headers['x-forwarded-port'].split(',')[0].trim();
     if (/^[1-9][0-9]*$/.test(xfp)) port = xfp;
   }

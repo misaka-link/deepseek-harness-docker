@@ -14,6 +14,7 @@ const path = require('path');
 const crypto = require('crypto');
 const paths = require('../core/paths');
 const { writeFileAtomicSync } = require('../core/atomic-write');
+const trustBoundary = require('./trust-boundary');
 
 let AUTH_TOKEN = (process.env.AUTH_TOKEN || process.env.ACCESS_CODE || '').trim();
 const COOKIE_NAME = 'dsh_auth_session';
@@ -102,14 +103,8 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(ha, hb);
 }
 
-function isSecureRequest(req) {
-  if (!req) return false;
-  try {
-    if (req.socket && req.socket.encrypted) return true;
-    const proto = req.headers && req.headers['x-forwarded-proto'];
-    if (typeof proto === 'string' && proto.split(',')[0].trim().toLowerCase() === 'https') return true;
-  } catch {}
-  return false;
+function isSecureRequest(req, trustConfig = null) {
+  return trustBoundary.isSecureRequest(req, trustConfig);
 }
 
 function verifyToken(tokenInput) {
@@ -163,6 +158,16 @@ function parseCookies(cookieHeader) {
   return list;
 }
 
+function hasHeaderTokenCredentials(req) {
+  const headers = (req && req.headers) || {};
+  const authHeader = headers.authorization;
+  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+    return true;
+  }
+  const customToken = headers['x-dsh-auth-token'];
+  return typeof customToken === 'string' && customToken.trim().length > 0;
+}
+
 function checkRequestAuth(req) {
   if (!isAuthEnabled()) return true;
   const headers = (req && req.headers) || {};
@@ -184,6 +189,42 @@ function checkRequestAuth(req) {
   const cookies = parseCookies(headers.cookie);
   const sessionCookie = cookies[COOKIE_NAME];
   return verifySession(sessionCookie);
+}
+
+/**
+ * Authenticate a request while enforcing IP rate limiting for Bearer / x-dsh-auth-token attempts.
+ * Prevents brute-force attacks bypassing /__auth/verify via header token authentication on HTTP & WS.
+ */
+function authenticateRequestWithRateLimit(req, rateLimitMod, trustConfig = null) {
+  if (!isAuthEnabled()) {
+    return { ok: true, rateLimited: false };
+  }
+
+  if (rateLimitMod && hasHeaderTokenCredentials(req)) {
+    const clientIp = trustBoundary.resolveClientIp(req, trustConfig);
+    const rl = rateLimitMod.checkRateLimit(clientIp);
+    if (!rl.allowed) {
+      return {
+        ok: false,
+        rateLimited: true,
+        retryAfterSec: rl.retryAfterSec,
+        clientIp
+      };
+    }
+
+    const ok = checkRequestAuth(req);
+    rateLimitMod.recordAuthAttempt(clientIp, ok);
+    return {
+      ok,
+      rateLimited: false,
+      clientIp
+    };
+  }
+
+  return {
+    ok: checkRequestAuth(req),
+    rateLimited: false
+  };
 }
 
 function setAuthCookie(res, req) {
@@ -211,7 +252,9 @@ module.exports = {
   signSession,
   verifySession,
   parseCookies,
+  hasHeaderTokenCredentials,
   checkRequestAuth,
+  authenticateRequestWithRateLimit,
   setAuthCookie,
   clearAuthCookie
 };

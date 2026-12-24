@@ -244,6 +244,12 @@ function mergeSaveGatewayConfig(patch = {}, opts = {}) {
       ...patch.desktop
     };
   }
+  if (isPlainObject(existing.ipAcl) && isPlainObject(patch.ipAcl)) {
+    merged.ipAcl = {
+      ...existing.ipAcl,
+      ...patch.ipAcl
+    };
+  }
 
   try {
     writeFileAtomicSync(configFile, JSON.stringify(merged, null, 2) + '\n', { mode: 0o600 });

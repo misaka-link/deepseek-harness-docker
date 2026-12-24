@@ -90,6 +90,9 @@ try {
   });
 
   check('HTTP / HTTPS 下的 Set-Cookie 响应头属性与 v0.2.16 完全一致', () => {
+    const trustBoundary = require(path.join(root, 'gateway/src/auth/trust-boundary.js'));
+    trustBoundary.configureTrustBoundary({ trustProxy: false, trustedProxies: [], clientIpHeader: 'x-forwarded-for' });
+
     const headersHttp = {};
     const resHttp = { setHeader: (k, v) => { headersHttp[k] = v; } };
     session.setAuthCookie(resHttp, { headers: {}, socket: {} });
@@ -98,13 +101,30 @@ try {
       new RegExp(`^dsh_auth_session=\\d+\\.[0-9a-f]{64}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${session.COOKIE_MAX_AGE}$`)
     );
 
+    // 未开启 trustProxy 时伪造 x-forwarded-proto 不应追加 Secure
+    const headersSpoofed = {};
+    const resSpoofed = { setHeader: (k, v) => { headersSpoofed[k] = v; } };
+    session.setAuthCookie(resSpoofed, { headers: { 'x-forwarded-proto': 'https' }, socket: { remoteAddress: '203.0.113.9' } });
+    assert.ok(!/; Secure/.test(headersSpoofed['Set-Cookie']));
+
+    // 直连 TLS 或可信代理转发 HTTPS 均追加 Secure
+    const headersTls = {};
+    const resTls = { setHeader: (k, v) => { headersTls[k] = v; } };
+    session.setAuthCookie(resTls, { headers: {}, socket: { encrypted: true } });
+    assert.match(
+      headersTls['Set-Cookie'],
+      new RegExp(`^dsh_auth_session=\\d+\\.[0-9a-f]{64}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${session.COOKIE_MAX_AGE}; Secure$`)
+    );
+
+    trustBoundary.configureTrustBoundary({ trustProxy: true, trustedProxies: [], clientIpHeader: 'x-forwarded-for' });
     const headersHttps = {};
     const resHttps = { setHeader: (k, v) => { headersHttps[k] = v; } };
-    session.setAuthCookie(resHttps, { headers: { 'x-forwarded-proto': 'https' }, socket: {} });
+    session.setAuthCookie(resHttps, { headers: { 'x-forwarded-proto': 'https' }, socket: { remoteAddress: '127.0.0.1' } });
     assert.match(
       headersHttps['Set-Cookie'],
       new RegExp(`^dsh_auth_session=\\d+\\.[0-9a-f]{64}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${session.COOKIE_MAX_AGE}; Secure$`)
     );
+    trustBoundary.configureTrustBoundary({ trustProxy: false, trustedProxies: [], clientIpHeader: 'x-forwarded-for' });
   });
 
   check('checkRequestAuth 识别 v0.2.16 Cookie、Bearer Token 与 x-dsh-auth-token', () => {

@@ -12,6 +12,7 @@ const path = require('path');
 const http = require('node:http');
 const paths = require('../core/paths');
 const session = require('../auth/session');
+const rateLimit = require('../auth/rate-limit');
 const { AppError, translateServerMessage } = require('../i18n/errors');
 const { negotiateLocale } = require('../i18n/negotiate');
 const { readRawBody } = require('../http/body');
@@ -238,7 +239,14 @@ async function handleAccountManualCallback(req, res, ctx) {
 }
 
 async function handleAccountCallbackRoute(req, res, ctx) {
-  if (!session.checkRequestAuth(req)) {
+  const authRes = session.authenticateRequestWithRateLimit(req, rateLimit);
+  if (authRes.rateLimited) {
+    if (!res.headersSent) {
+      res.setHeader('Retry-After', String(authRes.retryAfterSec || 60));
+    }
+    return sendError(res, req, new AppError('AUTH_RATE_LIMITED', { retryAfterSec: authRes.retryAfterSec }, 429));
+  }
+  if (!authRes.ok) {
     if (req.method === 'GET') {
       return sendRedirect(res, '/login?redirect=' + encodeURIComponent(req.url || ACCOUNT_CALLBACK_PATH));
     }

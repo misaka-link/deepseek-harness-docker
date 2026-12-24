@@ -16,6 +16,7 @@ import {
   button, pageHeader, section, settingRow, textInput, selectInput, switchInput,
   checkbox, checkboxRow, formFooter, emptyState
 } from '../components/ui.js';
+import { renderNetworkSecuritySection } from './network-security.js';
 
 const THEME_CUBES = [
   { id: 'dsh', icon: 'layers', labelKey: 'themeFollowDshShort' },
@@ -151,12 +152,6 @@ export function renderSettingsPanel(container, ctx) {
   }, icon('eye', 16));
 
   const clearAuthCb = checkbox({ checked: false });
-  const trustProxyCb = switchInput({
-    checked: Boolean(status?.trustProxy),
-    disabled: status?.configSource?.trustProxy === 'env',
-    ariaLabel: t('settings', 'trustProxyLabel'),
-    id: 'cfgTrustProxy'
-  });
   const oauthCallbackPublicCb = switchInput({
     checked: Boolean(status?.oauthCallbackPublic),
     disabled: status?.configSource?.oauthCallbackPublic === 'env',
@@ -271,7 +266,6 @@ export function renderSettingsPanel(container, ctx) {
     const newVnc = isMini ? (paths.vnc ?? null) : (vncPathInput.value.trim() || '/vnc');
     const rawToken = tokenInput.value.trim();
     const clearAuth = Boolean(clearAuthCb.checked);
-    const newTrustProxy = Boolean(trustProxyCb.checked);
     const newOauthCallbackPublic = Boolean(oauthCallbackPublicCb.checked);
     const newMcpOauthCallbackPublic = Boolean(mcpOauthCallbackPublicCb.checked);
     const newPublicHost = publicHostInput.value.trim();
@@ -288,7 +282,6 @@ export function renderSettingsPanel(container, ctx) {
     const oldPort = Number(paths.proxyPort) || 3080;
     const oldAdmin = paths.admin || '/admin';
     const oldVnc = (paths.vnc || '/vnc').replace(/\/+$/, '') || '/vnc';
-    const oldTrustProxy = Boolean(status?.trustProxy);
     const oldOauthCallbackPublic = Boolean(status?.oauthCallbackPublic);
     const oldMcpOauthCallbackPublic = Boolean(status?.mcpOauthCallbackPublic);
     const oldPublicHost = String(status?.publicHost || '').trim();
@@ -303,7 +296,6 @@ export function renderSettingsPanel(container, ctx) {
     if (!isMini && newVnc !== oldVnc) diffs.push(`${t('settings', 'vncPathLabel')}: ${oldVnc} → ${newVnc}`);
     if (rawToken) diffs.push(`${t('settings', 'tokenLabel')}: ${t('settings', 'diffTokenUpdated')}`);
     else if (clearAuth && status?.hasAuthToken) diffs.push(`${t('settings', 'tokenLabel')}: ${t('settings', 'diffTokenCleared')}`);
-    if (newTrustProxy !== oldTrustProxy) diffs.push(`${t('settings', 'trustProxyLabel')}: ${oldTrustProxy} → ${newTrustProxy}`);
     if (newOauthCallbackPublic !== oldOauthCallbackPublic) diffs.push(`${t('settings', 'oauthCallbackPublicLabel')}: ${oldOauthCallbackPublic} → ${newOauthCallbackPublic}`);
     if (newMcpOauthCallbackPublic !== oldMcpOauthCallbackPublic) diffs.push(`${t('settings', 'mcpOauthCallbackPublicLabel')}: ${oldMcpOauthCallbackPublic} → ${newMcpOauthCallbackPublic}`);
     if (newPublicHost !== oldPublicHost) diffs.push(`${t('settings', 'publicHostLabel')}: ${oldPublicHost || t('common', 'none')} → ${newPublicHost || t('common', 'none')}`);
@@ -323,7 +315,6 @@ export function renderSettingsPanel(container, ctx) {
       vncPath: newVnc,
       authToken: rawToken || undefined,
       clearAuthToken: clearAuth,
-      trustProxy: newTrustProxy,
       oauthCallbackPublic: newOauthCallbackPublic,
       mcpOauthCallbackPublic: newMcpOauthCallbackPublic,
       publicHost: newPublicHost,
@@ -353,13 +344,6 @@ export function renderSettingsPanel(container, ctx) {
           h('div', { className: 'field-with-trailing' }, tokenInput, toggleEyeBtn),
           strengthHost
         )
-      }),
-      settingRow({
-        label: t('settings', 'trustProxyLabel'),
-        htmlFor: 'cfgTrustProxy',
-        desc: t('settings', 'trustProxyDesc'),
-        control: trustProxyCb,
-        auto: true
       }),
       settingRow({
         label: t('settings', 'oauthCallbackPublicLabel'),
@@ -441,6 +425,7 @@ export function renderSettingsPanel(container, ctx) {
   clear(container);
   container.append(
     pageHeader({ title: t('settings', 'gatewayCardTitle'), desc: t('settings', 'gatewayCardDesc') }),
+    renderNetworkSecuritySection(ctx),
     gatewaySection,
     autoHealSection,
     pruneSection,
