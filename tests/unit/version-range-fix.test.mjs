@@ -34,12 +34,16 @@ eq(satisfiesRange('0.3.0-rc.1', RANGE), true, '0.3.0-rc.1 IN');
 eq(satisfiesRange('0.3.0-rc.2', RANGE), true, '0.3.0-rc.2 IN');
 eq(satisfiesRange('0.3.0-rc.3', RANGE), true, '0.3.0-rc.3 IN');
 eq(satisfiesRange('0.3.0-rc.4', RANGE), true, '0.3.0-rc.4 IN');
+eq(satisfiesRange('0.3.0-rc.5', RANGE), true, '0.3.0-rc.5 IN');
 eq(satisfiesRange('0.4.0-alpha.1', RANGE), true, '0.4.0-alpha.1 IN');
+eq(satisfiesRange('0.4.0-alpha.2', RANGE), true, '0.4.0-alpha.2 IN');
+eq(satisfiesRange('0.4.0-alpha.3', RANGE), true, '0.4.0-alpha.3 IN');
+eq(satisfiesRange('0.4.0-rc.1', RANGE), true, '0.4.0-rc.1 IN');
 eq(satisfiesRange('0.2.3-alpha.1', RANGE), false, '0.2.3-alpha.1 OUT（低于下限）');
 eq(satisfiesRange('0.2.2-rc.5', RANGE), false, '0.2.2-rc.5 OUT（低于下限）');
-eq(satisfiesRange('0.4.0-alpha.2', RANGE), false, '0.4.0-alpha.2 OUT（高于当前上界）');
-eq(satisfiesRange('0.4.0-rc.1', RANGE), false, '0.4.0-rc.1 OUT（高于当前上界）');
+eq(satisfiesRange('0.4.0-rc.2', RANGE), false, '0.4.0-rc.2 OUT（高于当前上界）');
 eq(satisfiesRange('0.4.0', RANGE), false, '0.4.0 OUT');
+eq(satisfiesRange('0.4.1', RANGE), false, '0.4.1 OUT');
 eq(satisfiesRange('0.5.0', RANGE), false, '0.5.0 OUT');
 eq(satisfiesRange('not-a-version', RANGE), false, '非法版本号 -> false');
 eq(satisfiesRange('', RANGE), false, '空版本 -> false');
@@ -79,13 +83,18 @@ const rLatest = versionService.evaluateTargetVersion('0.3.0-rc.4');
 eq(rLatest.level, 'success', '0.3.0-rc.4 -> success');
 eq(rLatest.isAdapted, true, '0.3.0-rc.4 -> isAdapted=true');
 
-const r040 = versionService.evaluateTargetVersion('0.4.0-alpha.1');
-eq(r040.level, 'success', '0.4.0-alpha.1 -> success');
-eq(r040.isAdapted, true, '0.4.0-alpha.1 -> isAdapted=true');
+for (const v of ['0.3.0-rc.5', '0.4.0-alpha.1', '0.4.0-alpha.2', '0.4.0-alpha.3', '0.4.0-rc.1']) {
+  const r = versionService.evaluateTargetVersion(v);
+  eq(r.level, 'success', `${v} -> success`);
+  eq(r.kind, 'adapted', `${v} -> kind=adapted`);
+  eq(r.isAdapted, true, `${v} -> isAdapted=true`);
+}
 
-const rUnadapted = versionService.evaluateTargetVersion('0.4.0');
-eq(rUnadapted.level, 'warning', '0.4.0 -> warning (unadapted)');
-eq(rUnadapted.kind, 'unadapted', '0.4.0 -> kind=unadapted');
+for (const v of ['0.4.0-rc.2', '0.4.0', '0.4.1']) {
+  const rUnadapted = versionService.evaluateTargetVersion(v);
+  eq(rUnadapted.level, 'warning', `${v} -> warning (unadapted)`);
+  eq(rUnadapted.kind, 'unadapted', `${v} -> kind=unadapted`);
+}
 
 for (const oldVer of ['0.2.3-alpha.1', '0.2.2-rc.5', '0.2.1-rc.2', '0.1.7-rc.2', '0.1.4']) {
   const rOld = versionService.evaluateTargetVersion(oldVer);

@@ -66,9 +66,9 @@ RUN USE_CHINA_MIRROR="${USE_CHINA_MIRROR}" /usr/local/sbin/dsh-apt-install \
       curl
 
 # 全局安装 DeepSeek Harness 官方 CLI 与 pnpm (固定版本 + 校验完整性 + 安装期不执行包脚本)
-ARG DSH_VERSION="0.4.0-alpha.1"
+ARG DSH_VERSION="0.4.0-rc.1"
 ARG PNPM_VERSION="12.5.1"
-ARG DSH_INTEGRITY="sha512-eKYEVAZzrTwGUa2dxWD6Gwc3jWJPj0zrnuyYVIjfkUFg+Cb6dxSsrHDDGhFjTuOzq6ZK/Y/YB+ldmkU0mr+tjw=="
+ARG DSH_INTEGRITY="sha512-Z255EeeCHrUA7b/4Wp2nR0NvlpqN/rG2Yd3Axci4/7ddnvGd/gsjLcnGjVSIEDp07eav5ZRci3g16hSOmHbJfQ=="
 RUN set -eux; \
     TARGET_PKG="@deepseek-ai/dsh@${DSH_VERSION}"; \
     echo "===> [builder] 正在安装 DeepSeek Harness 官方核心: ${TARGET_PKG} (pnpm@${PNPM_VERSION})..."; \

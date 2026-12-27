@@ -4,6 +4,25 @@
 
 ---
 
+## [v1.0.8] - 2026-12-27
+
+### 新增特性与优化
+- **内置 DSH 核心升级至 `@deepseek-ai/dsh@0.4.0-rc.1`**：同步更新供应链 SHA-512 完整性哈希与内置容器助手默认回退版本，更新 `compatibilityV3` 兼容矩阵（推荐版本 `0.4.0-rc.1`，兼容范围 `>=0.2.3-alpha.2 <=0.4.0-rc.1`，同步收录 `0.4.0-alpha.3`、`0.4.0-alpha.2` 与 `0.3.0-rc.5`），保持 `compatibilityV2` 及更早兼容矩阵冻结。
+- **新增反代 / CDN / WAF 网关热生效开关与 8 语言管理后台控制**：
+  - 扩展 `CLIENT_IP_HEADER` 支持阿里云 `ali-cdn-real-ip`、腾讯云 `eo-connecting-ip` 以及自定义单值 WAF/CDN 真实 IP 头（支持 `ip:port` / `[ipv6]:port` 归一与逗号注入拦截），`auto` 探测顺序扩展为 `CF → True-Client → EO → Ali-CDN → X-Real → XFF`；
+  - 新增 **`/healthz` 公网最小化开关**（`HEALTHZ_PUBLIC_MINIMAL`，默认关闭）：开启后对公网未鉴权探测仅返回 `{"ok":true}`，隐藏 `adminPath` / `vncPath` / 版本指纹，本机直连回环与已鉴权请求仍返回完整诊断；
+  - 新增 **会话 Cookie `SameSite` 策略开关**（`COOKIE_SAMESITE=strict|lax`，默认 `strict`）：切换为 `lax` 可兼容 WAF 质询跳转、Cloudflare Access 与外部入口跳转；
+  - 新增 **可信代理下 WebSocket 信任 `X-Forwarded-Host` 开关**（`WS_TRUST_FORWARDED_HOST`，默认关闭）：仅在 `trustProxy=1` 且命中可信代理时采信合法首跳并保持端口隔离，同时在拒绝时输出诊断日志并在后台诊断条提示 `Host` 不一致预警；
+  - 新增 **回源共享密钥防绕过开关**（`ORIGIN_VERIFY_ENABLED` / `ORIGIN_VERIFY_HEADER` / `ORIGIN_VERIFY_SECRET`，默认关闭）：在 HTTP 与 WebSocket 入口以恒定时间比对 CDN/WAF 注入的回源头，拦截绕过 WAF 直连源站的流量，支持防自锁预检（`409`）、60 秒确认自动回滚、清除已存密钥、环境变量锁定标识与热启用/轮换即时踢断旧 WS 连接。
+- **反代 / CDN 长连接、流式输出与缓存控制加固**：
+  - 网关默认 HTTP `keepAliveTimeout` 提升至 `65s`（`headersTimeout` 联动 `max(70s, keepAlive + 5s)`，支持 `HTTP_KEEP_ALIVE_TIMEOUT_MS` 自定义），降低与 Nginx / Cloudflare / WAF 复用回源长连接时的间歇性 `502`；
+  - 管理端 SSE 新增默认 `20s` 注释心跳保活（`: keep-alive`），上游 `text/event-stream` 自动补齐 `X-Accel-Buffering: no` 与 `Cache-Control: no-cache, no-transform`；
+  - DSH / noVNC HTML 响应强制改写 `proxyRes.headers` 防止上游 `Cache-Control` 覆盖 `no-store`；动态 `/api/*`、OAuth 回调 HTML 及含 `Set-Cookie` 且无缓存头的响应兜底 `Cache-Control: private, no-store`；快照下载补齐 `Cache-Control: private, no-store`、`Content-Length`、`X-Content-Type-Options: nosniff` 并改用 `O_NOFOLLOW` 拒绝符号链接。
+
+### 缺陷修复
+- **封堵本机回环反代信任边界绕过与 WS 跨端口同源缺陷**：要求 `isDirectLoopback` 必须同时不存在任何代理指示头（`X-Forwarded-*` / `Forwarded` / `Via` / `CDN-Loop` / `CF-Ray` / 各类真实 IP 头），防止经本机反代转发的外部流量绕过 `originVerify` / IP ACL / `/healthz` 最小化或继承 WebSocket `localhost` 同源白名单；修复 `ws-origin` 在无端口/默认端口 `X-Forwarded-Host` 下的跨端口隔离绕过与 `:443` 无 `X-Forwarded-Proto` 误拒问题。
+- **修复安全配置管理与长连接细节缺陷**：将 `/healthz` 最小化模式的 Header 鉴权纳入限流防止暴力枚举；修复保存系统配置日志未脱敏 `originVerify.secret`；修复首字节 20s 超时监听器残留在复用 keep-alive 连接上的问题；修复修改非 ACL 开关误取消正在倒计时的 60 秒回滚定时及链式变更覆盖原始已确认基线的问题。
+
 ## [v1.0.7] - 2026-12-24
 
 ### 新增特性与优化

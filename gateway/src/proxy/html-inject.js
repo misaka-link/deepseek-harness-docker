@@ -159,10 +159,15 @@ function attachHtmlInjection(proxyRes, res) {
   const origCe = proxyRes.headers['content-encoding'];
   const encType = getEncodingType(origCe);
 
-  // Prevent browser caching of HTML entry points so revised asset bundles always resolve
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.setHeader('Pragma', 'no-cache');
-  res.setHeader('Expires', '0');
+  // Prevent browser/CDN caching of HTML entry points so revised asset bundles always resolve
+  proxyRes.headers['cache-control'] = 'no-store, no-cache, must-revalidate, proxy-revalidate';
+  proxyRes.headers['pragma'] = 'no-cache';
+  proxyRes.headers['expires'] = '0';
+  if (res && typeof res.setHeader === 'function' && !res.headersSent) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+  }
 
   if (!encType) {
     delete proxyRes.headers['content-length'];

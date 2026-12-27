@@ -16,7 +16,7 @@ const routes = [
   {
     method: 'GET',
     path: '/api/status',
-    handler({ req, res, runtimeConfig, capabilities, versionService, dshManager, desktopManager, ipAclManager, wsTracker }) {
+    handler({ req, res, runtimeConfig, capabilities, versionService, dshManager, desktopManager, ipAclManager, originVerifyManager, wsTracker }) {
       const npmRegistry =
         (dshManager && typeof dshManager.getNpmRegistry === 'function' ? dshManager.getNpmRegistry() : '') ||
         runtimeConfig.npmRegistry ||
@@ -58,7 +58,18 @@ const routes = [
         effectiveTrustedProxies: trustBoundary.getTrustBoundaryConfig().effectiveTrustedProxies,
         defaultTrustedProxies: [...trustBoundary.DEFAULT_TRUSTED_PROXIES],
         clientIpHeader: runtimeConfig.clientIpHeader || 'x-forwarded-for',
+        healthzPublicMinimal: Boolean(runtimeConfig.healthzPublicMinimal),
+        cookieSameSite: runtimeConfig.cookieSameSite || 'strict',
+        wsTrustForwardedHost: Boolean(runtimeConfig.wsTrustForwardedHost),
         ipAcl: ipAclManager ? ipAclManager.getConfig() : runtimeConfig.ipAcl,
+        originVerify: originVerifyManager
+          ? originVerifyManager.getConfig()
+          : {
+              enabled: Boolean(runtimeConfig.originVerify && runtimeConfig.originVerify.enabled),
+              header: (runtimeConfig.originVerify && runtimeConfig.originVerify.header) || 'x-origin-secret',
+              hasSecret: Boolean(runtimeConfig.originVerify && runtimeConfig.originVerify.secret),
+              bypassLoopback: runtimeConfig.originVerify ? runtimeConfig.originVerify.bypassLoopback !== false : true
+            },
         clientDiagnostics: trustBoundary.inspectClientIp(req),
         pendingSecurityConfirm: ipAclManager ? ipAclManager.getPendingConfirmation() : null,
         activeWsCount: wsTracker ? wsTracker.getStats().activeCount : 0,

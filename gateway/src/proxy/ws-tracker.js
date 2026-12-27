@@ -15,6 +15,7 @@ function createWsTracker() {
       clientIp: String(meta.clientIp || 'unknown'),
       directIp: String(meta.directIp || 'unknown'),
       isDirectLoopback: Boolean(meta.isDirectLoopback),
+      originVerifyDigest: typeof meta.originVerifyDigest === 'string' ? meta.originVerifyDigest : '',
       pathname: String(meta.pathname || '/'),
       connectedAt: Date.now()
     };

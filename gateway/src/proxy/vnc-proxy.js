@@ -68,9 +68,14 @@ function createVncProxy({ runtimeConfig }) {
   proxy.on('proxyRes', (proxyRes, req, res) => {
     const ct = String(proxyRes.headers['content-type'] || '').toLowerCase();
     if (ct.includes('text/html')) {
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-      res.setHeader('Pragma', 'no-cache');
-      res.setHeader('Expires', '0');
+      proxyRes.headers['cache-control'] = 'no-store, no-cache, must-revalidate, proxy-revalidate';
+      proxyRes.headers['pragma'] = 'no-cache';
+      proxyRes.headers['expires'] = '0';
+      if (res && typeof res.setHeader === 'function' && !res.headersSent) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+      }
     }
   });
 

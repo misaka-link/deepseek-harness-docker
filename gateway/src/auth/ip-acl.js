@@ -100,22 +100,36 @@ function evaluateAclForIp(compiledAcl, clientIp, { isDirectLoopback = false } = 
  * Determine whether moving from prev to next policy can tighten access or alter client IP resolution while ACL is active.
  */
 function requiresConfirmation(prevState, nextState) {
-  const nextAcl = nextState.ipAcl;
-  const prevAcl = prevState.ipAcl;
-  if (!nextAcl || nextAcl.mode === 'off') return false;
+  const prev = prevState || {};
+  const next = nextState || {};
 
-  // Turning ACL on from off, or switching to stricter mode
-  if (!prevAcl || prevAcl.mode !== nextAcl.mode) return true;
+  // 1. IP ACL triggers (active when nextAcl.mode !== 'off')
+  const nextAcl = next.ipAcl;
+  const prevAcl = prev.ipAcl;
+  if (nextAcl && nextAcl.mode !== 'off') {
+    // Turning ACL on from off, or switching to stricter mode
+    if (!prevAcl || prevAcl.mode !== nextAcl.mode) return true;
 
-  // Changing allowlist/denylist rules or loopback bypass
-  if (prevAcl.bypassLoopback !== nextAcl.bypassLoopback) return true;
-  if (JSON.stringify(prevAcl.allowlist) !== JSON.stringify(nextAcl.allowlist)) return true;
-  if (JSON.stringify(prevAcl.denylist) !== JSON.stringify(nextAcl.denylist)) return true;
+    // Changing allowlist/denylist rules or loopback bypass
+    if (prevAcl.bypassLoopback !== nextAcl.bypassLoopback) return true;
+    if (JSON.stringify(prevAcl.allowlist) !== JSON.stringify(nextAcl.allowlist)) return true;
+    if (JSON.stringify(prevAcl.denylist) !== JSON.stringify(nextAcl.denylist)) return true;
 
-  // Changing proxy/real-IP settings while ACL is active could change resolved client IP
-  if (Boolean(prevState.trustProxy) !== Boolean(nextState.trustProxy)) return true;
-  if (String(prevState.clientIpHeader || 'x-forwarded-for') !== String(nextState.clientIpHeader || 'x-forwarded-for')) return true;
-  if (JSON.stringify(prevState.trustedProxies || []) !== JSON.stringify(nextState.trustedProxies || [])) return true;
+    // Changing proxy/real-IP settings while ACL is active could change resolved client IP
+    if (Boolean(prev.trustProxy) !== Boolean(next.trustProxy)) return true;
+    if (String(prev.clientIpHeader || 'x-forwarded-for') !== String(next.clientIpHeader || 'x-forwarded-for')) return true;
+    if (JSON.stringify(prev.trustedProxies || []) !== JSON.stringify(next.trustedProxies || [])) return true;
+  }
+
+  // 2. Origin Verify triggers (enabling or modifying header/secret/bypassLoopback while enabled)
+  const nextOv = next.originVerify;
+  const prevOv = prev.originVerify || {};
+  if (nextOv && Boolean(nextOv.enabled)) {
+    if (!prevOv.enabled) return true;
+    if (String(prevOv.header || 'x-origin-secret') !== String(nextOv.header || 'x-origin-secret')) return true;
+    if (String(prevOv.secret || '') !== String(nextOv.secret || '')) return true;
+    if ((prevOv.bypassLoopback !== false) !== (nextOv.bypassLoopback !== false)) return true;
+  }
 
   return false;
 }
@@ -221,6 +235,19 @@ function createIpAclManager(initialConfig = {}) {
     };
   }
 
+  function getPendingSnapshot() {
+    return pendingChange ? pendingChange.previousSnapshot : null;
+  }
+
+  function updatePendingSnapshot(updaterFn) {
+    if (!pendingChange || typeof updaterFn !== 'function') return false;
+    const updated = updaterFn(pendingChange.previousSnapshot);
+    if (updated && typeof updated === 'object') {
+      pendingChange.previousSnapshot = updated;
+    }
+    return true;
+  }
+
   function confirmPending(token) {
     if (!pendingChange) return { ok: false, reason: 'no_pending' };
     if (token && pendingChange.token !== token) {
@@ -258,6 +285,8 @@ function createIpAclManager(initialConfig = {}) {
     evaluateConnectedSocket,
     armPendingConfirmation,
     getPendingConfirmation,
+    getPendingSnapshot,
+    updatePendingSnapshot,
     confirmPending,
     rollbackPending,
     dispose

@@ -114,7 +114,18 @@ const routes = [
         runtimeConfig.mcpOauthCallbackPublic = patch.mcpOauthCallbackPublic;
       }
 
-      const logSafeCfg = { ...saved.config, authToken: saved.config.authToken ? '******' : '' };
+      const logSafeCfg = {
+        ...saved.config,
+        authToken: saved.config.authToken ? '******' : '',
+        ...(saved.config.originVerify && typeof saved.config.originVerify === 'object'
+          ? {
+              originVerify: {
+                ...saved.config.originVerify,
+                secret: saved.config.originVerify.secret ? '******' : ''
+              }
+            }
+          : {})
+      };
       console.log('[gateway] 管理后台提交新配置:', logSafeCfg);
 
       const locale = negotiateLocale(req);

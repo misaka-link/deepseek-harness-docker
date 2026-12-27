@@ -204,8 +204,29 @@ function createDshProxy({ runtimeConfig, dshManager }) {
 
     const reqPath = String((req && req.url) || '/').split('?')[0];
     const ct = String(proxyRes.headers['content-type'] || '').toLowerCase();
-    if (ct.includes('text/html') && !isOAuthCallbackPath(reqPath)) {
+    if (ct.includes('text/event-stream')) {
+      proxyRes.headers['x-accel-buffering'] = 'no';
+      proxyRes.headers['cache-control'] = 'no-cache, no-transform';
+      if (res && typeof res.setHeader === 'function' && !res.headersSent) {
+        res.setHeader('X-Accel-Buffering', 'no');
+        res.setHeader('Cache-Control', 'no-cache, no-transform');
+      }
+    } else if (ct.includes('text/html') && !isOAuthCallbackPath(reqPath)) {
       attachHtmlInjection(proxyRes, res);
+    } else if (ct.includes('text/html') && isOAuthCallbackPath(reqPath)) {
+      if (!proxyRes.headers['cache-control']) {
+        proxyRes.headers['cache-control'] = 'private, no-store';
+        if (res && typeof res.setHeader === 'function' && !res.headersSent) {
+          res.setHeader('Cache-Control', 'private, no-store');
+        }
+      }
+    } else if (!ct.includes('text/html')) {
+      if ((reqPath.startsWith('/api/') || proxyRes.headers['set-cookie']) && !proxyRes.headers['cache-control']) {
+        proxyRes.headers['cache-control'] = 'private, no-store';
+        if (res && typeof res.setHeader === 'function' && !res.headersSent) {
+          res.setHeader('Cache-Control', 'private, no-store');
+        }
+      }
     }
     // Non-HTML (JS, CSS, plugins, binary, streams): zero interception, native compressed streaming
   });

@@ -26,6 +26,7 @@ function createWsUpgradeHandler({
   dshProxy,
   vncProxy,
   ipAclManager = null,
+  originVerifyManager = null,
   wsTracker = null
 }) {
   return async function handleUpgrade(req, socket, head) {
@@ -57,6 +58,24 @@ function createWsUpgradeHandler({
       clientDiag = trustBoundary.inspectClientIp(req);
     }
 
+    // -0.5. Origin Verify gate (CDN/WAF shared-secret header verification)
+    let originVerifyDigest = '';
+    if (originVerifyManager && typeof originVerifyManager.evaluateRequest === 'function') {
+      const ovVerdict = originVerifyManager.evaluateRequest(req, {
+        isDirectLoopback: Boolean(clientDiag && clientDiag.isDirectLoopback)
+      });
+      if (!ovVerdict.allowed) {
+        console.warn(
+          `[origin-verify] 拒绝 WebSocket 连接: clientIp=${clientDiag ? clientDiag.clientIp : 'unknown'} reason=${ovVerdict.reason} ${pathname}`
+        );
+        socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
+        return;
+      }
+      if (typeof originVerifyManager.fingerprintRequest === 'function') {
+        originVerifyDigest = originVerifyManager.fingerprintRequest(req);
+      }
+    }
+
     // 0. Fail-closed locked gate
     const cfgState = typeof getConfigState === 'function' ? getConfigState() : { locked: false };
     if (cfgState && cfgState.locked) {
@@ -71,7 +90,11 @@ function createWsUpgradeHandler({
     }
 
     // 2. CSWSH origin verification
-    if (!wsOrigin.isAllowedWsOrigin(req, runtimeConfig.publicHosts)) {
+    if (!wsOrigin.isAllowedWsOrigin(req, runtimeConfig.publicHosts, { trustForwardedHost: Boolean(runtimeConfig.wsTrustForwardedHost) })) {
+      const xfh = (clientDiag && clientDiag.headersPresent && clientDiag.headersPresent.xForwardedHost) || '';
+      console.warn(
+        `[ws-origin] 拒绝 WebSocket 同源校验: origin=${req.headers && req.headers.origin || ''} host=${req.headers && req.headers.host || ''} xfh=${xfh} publicHosts=[${(runtimeConfig.publicHosts || []).join(',')}] trustXfh=${Boolean(runtimeConfig.wsTrustForwardedHost)} ${pathname}`
+      );
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
       return;
     }
@@ -132,6 +155,7 @@ function createWsUpgradeHandler({
           clientIp: clientDiag.clientIp,
           directIp: clientDiag.directIp,
           isDirectLoopback: clientDiag.isDirectLoopback,
+          originVerifyDigest,
           pathname
         });
       }
@@ -166,6 +190,7 @@ function createWsUpgradeHandler({
         clientIp: clientDiag.clientIp,
         directIp: clientDiag.directIp,
         isDirectLoopback: clientDiag.isDirectLoopback,
+        originVerifyDigest,
         pathname
       });
     }

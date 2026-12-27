@@ -8,12 +8,18 @@
 
 const CAPABILITIES = require('../core/capabilities');
 const trustBoundary = require('../auth/trust-boundary');
+const originVerifyMod = require('../auth/origin-verify');
 const { normalizeAclMode } = require('../auth/ip-acl');
 const {
   normalizePruneMode,
   normalizePruneExtra,
   normalizeRoutePath
 } = require('./gateway-config');
+
+function normalizeCookieSameSiteValue(raw) {
+  const v = String(raw || '').trim().toLowerCase();
+  return v === 'lax' ? 'lax' : 'strict';
+}
 
 function warnConfigConflict(label, envValue, persistedValue) {
   if (envValue === undefined || envValue === '' || persistedValue === undefined) return;
@@ -31,6 +37,13 @@ function resolveProxyTimeoutMs(env = process.env) {
   return Number.isFinite(n) && n >= 0 ? n : 30000;
 }
 
+function resolveKeepAliveTimeoutMs(env = process.env) {
+  const raw = env.HTTP_KEEP_ALIVE_TIMEOUT_MS;
+  if (raw === undefined || String(raw).trim() === '') return 65000;
+  const n = Number(String(raw).trim());
+  return Number.isInteger(n) && n >= 5000 && n <= 300000 ? n : 65000;
+}
+
 function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CAPABILITIES) {
   const cfg = persisted && typeof persisted === 'object' ? persisted : {};
 
@@ -43,7 +56,7 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
     envTrustProxyRaw === 'false';
   const envTrustedProxiesRaw = env.TRUSTED_PROXIES !== undefined ? String(env.TRUSTED_PROXIES).trim() : '';
   const envClientIpHeaderRaw = env.CLIENT_IP_HEADER !== undefined ? String(env.CLIENT_IP_HEADER).trim().toLowerCase() : '';
-  const hasExplicitClientIpHeaderEnv = Boolean(envClientIpHeaderRaw && trustBoundary.VALID_CLIENT_IP_HEADERS.has(envClientIpHeaderRaw));
+  const hasExplicitClientIpHeaderEnv = Boolean(envClientIpHeaderRaw && trustBoundary.isValidClientIpHeaderName(envClientIpHeaderRaw));
 
   const envIpAclModeRaw = env.IP_ACL_MODE !== undefined ? String(env.IP_ACL_MODE).trim().toLowerCase() : '';
   const hasExplicitIpAclModeEnv = ['off', 'denylist', 'allowlist', 'both'].includes(envIpAclModeRaw);
@@ -64,6 +77,36 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
     envMcpOauthPubRaw === '0' ||
     envMcpOauthPubRaw === 'false';
 
+  const envHealthzMinimalRaw = env.HEALTHZ_PUBLIC_MINIMAL !== undefined ? String(env.HEALTHZ_PUBLIC_MINIMAL).trim().toLowerCase() : '';
+  const hasExplicitHealthzMinimalEnv =
+    envHealthzMinimalRaw === '1' ||
+    envHealthzMinimalRaw === 'true' ||
+    envHealthzMinimalRaw === '0' ||
+    envHealthzMinimalRaw === 'false';
+
+  const envCookieSameSiteRaw = env.COOKIE_SAMESITE !== undefined ? String(env.COOKIE_SAMESITE).trim().toLowerCase() : '';
+  const hasExplicitCookieSameSiteEnv = envCookieSameSiteRaw === 'strict' || envCookieSameSiteRaw === 'lax';
+
+  const envWsTrustXfhRaw = env.WS_TRUST_FORWARDED_HOST !== undefined ? String(env.WS_TRUST_FORWARDED_HOST).trim().toLowerCase() : '';
+  const hasExplicitWsTrustXfhEnv =
+    envWsTrustXfhRaw === '1' ||
+    envWsTrustXfhRaw === 'true' ||
+    envWsTrustXfhRaw === '0' ||
+    envWsTrustXfhRaw === 'false';
+
+  const persistedOv = cfg.originVerify && typeof cfg.originVerify === 'object' ? cfg.originVerify : {};
+  const envOriginVerifyEnabledRaw = env.ORIGIN_VERIFY_ENABLED !== undefined ? String(env.ORIGIN_VERIFY_ENABLED).trim().toLowerCase() : '';
+  const hasExplicitOriginVerifyEnabledEnv =
+    envOriginVerifyEnabledRaw === '1' ||
+    envOriginVerifyEnabledRaw === 'true' ||
+    envOriginVerifyEnabledRaw === '0' ||
+    envOriginVerifyEnabledRaw === 'false';
+  const envOriginVerifyHeaderRaw = env.ORIGIN_VERIFY_HEADER !== undefined ? String(env.ORIGIN_VERIFY_HEADER).trim().toLowerCase() : '';
+  const hasExplicitOriginVerifyHeaderEnv = Boolean(
+    envOriginVerifyHeaderRaw && originVerifyMod.isValidOriginVerifyHeader(envOriginVerifyHeaderRaw)
+  );
+  const envOriginVerifySecretRaw = env.ORIGIN_VERIFY_SECRET !== undefined ? String(env.ORIGIN_VERIFY_SECRET).trim() : '';
+
   warnConfigConflict('PROXY_PORT', env.PROXY_PORT, cfg.proxyPort);
   warnConfigConflict('ADMIN_PATH', env.ADMIN_PATH, cfg.adminPath);
   warnConfigConflict('VNC_PATH', env.VNC_PATH, cfg.vncPath);
@@ -76,6 +119,18 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
   }
   if (hasExplicitMcpOauthPubEnv) {
     warnConfigConflict('MCP_OAUTH_CALLBACK_PUBLIC', envMcpOauthPubRaw === '1' || envMcpOauthPubRaw === 'true', cfg.mcpOauthCallbackPublic);
+  }
+  if (hasExplicitHealthzMinimalEnv) {
+    warnConfigConflict('HEALTHZ_PUBLIC_MINIMAL', envHealthzMinimalRaw === '1' || envHealthzMinimalRaw === 'true', cfg.healthzPublicMinimal);
+  }
+  if (hasExplicitCookieSameSiteEnv) {
+    warnConfigConflict('COOKIE_SAMESITE', envCookieSameSiteRaw, cfg.cookieSameSite);
+  }
+  if (hasExplicitWsTrustXfhEnv) {
+    warnConfigConflict('WS_TRUST_FORWARDED_HOST', envWsTrustXfhRaw === '1' || envWsTrustXfhRaw === 'true', cfg.wsTrustForwardedHost);
+  }
+  if (hasExplicitOriginVerifyEnabledEnv) {
+    warnConfigConflict('ORIGIN_VERIFY_ENABLED', envOriginVerifyEnabledRaw === '1' || envOriginVerifyEnabledRaw === 'true', persistedOv.enabled);
   }
 
   const authTokenSource = (env.AUTH_TOKEN || env.ACCESS_CODE || '').trim()
@@ -174,6 +229,54 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
     ? (envMcpOauthPubRaw === '1' || envMcpOauthPubRaw === 'true')
     : (cfg.mcpOauthCallbackPublic === true || cfg.mcpOauthCallbackPublic === '1' || cfg.mcpOauthCallbackPublic === 'true');
 
+  const healthzPublicMinimalSource = hasExplicitHealthzMinimalEnv
+    ? 'env'
+    : (cfg.healthzPublicMinimal !== undefined ? 'persisted' : 'default');
+  const healthzPublicMinimal = hasExplicitHealthzMinimalEnv
+    ? (envHealthzMinimalRaw === '1' || envHealthzMinimalRaw === 'true')
+    : (cfg.healthzPublicMinimal === true || cfg.healthzPublicMinimal === '1' || cfg.healthzPublicMinimal === 'true');
+
+  const cookieSameSiteSource = hasExplicitCookieSameSiteEnv
+    ? 'env'
+    : (cfg.cookieSameSite !== undefined && String(cfg.cookieSameSite).trim() !== '' ? 'persisted' : 'default');
+  const cookieSameSite = hasExplicitCookieSameSiteEnv
+    ? envCookieSameSiteRaw
+    : normalizeCookieSameSiteValue(cfg.cookieSameSite);
+
+  const wsTrustForwardedHostSource = hasExplicitWsTrustXfhEnv
+    ? 'env'
+    : (cfg.wsTrustForwardedHost !== undefined ? 'persisted' : 'default');
+  const wsTrustForwardedHost = hasExplicitWsTrustXfhEnv
+    ? (envWsTrustXfhRaw === '1' || envWsTrustXfhRaw === 'true')
+    : (cfg.wsTrustForwardedHost === true || cfg.wsTrustForwardedHost === '1' || cfg.wsTrustForwardedHost === 'true');
+
+  const originVerifyEnabledSource = hasExplicitOriginVerifyEnabledEnv
+    ? 'env'
+    : (persistedOv.enabled !== undefined ? 'persisted' : 'default');
+  const originVerifyEnabled = hasExplicitOriginVerifyEnabledEnv
+    ? (envOriginVerifyEnabledRaw === '1' || envOriginVerifyEnabledRaw === 'true')
+    : (persistedOv.enabled === true);
+
+  const originVerifyHeaderSource = hasExplicitOriginVerifyHeaderEnv
+    ? 'env'
+    : (persistedOv.header !== undefined && String(persistedOv.header).trim() !== '' ? 'persisted' : 'default');
+  const originVerifyHeader = hasExplicitOriginVerifyHeaderEnv
+    ? originVerifyMod.normalizeOriginVerifyHeader(envOriginVerifyHeaderRaw)
+    : originVerifyMod.normalizeOriginVerifyHeader(persistedOv.header);
+
+  const persistedOvSecret = typeof persistedOv.secret === 'string' ? persistedOv.secret.trim() : '';
+  const originVerifySecretSource = envOriginVerifySecretRaw
+    ? 'env'
+    : (persistedOvSecret ? 'persisted' : 'default');
+  const originVerifySecret = envOriginVerifySecretRaw || persistedOvSecret || '';
+
+  const originVerify = {
+    enabled: originVerifyEnabled,
+    header: originVerifyHeader,
+    secret: originVerifySecret,
+    bypassLoopback: persistedOv.bypassLoopback !== false
+  };
+
   const autoHealPlugins = cfg.autoHealPlugins !== false;
   const autoHealMaxPerBoot = Math.max(1, Math.min(50, Number(cfg.autoHealMaxPerBoot) || 5));
   const pruneStaleBundles = normalizePruneMode(cfg.pruneStaleBundles);
@@ -181,6 +284,7 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
   const npmRegistry = String(cfg.npmRegistry || env.DSH_NPM_REGISTRY || '').trim();
   const novncRevision = String(env.NOVNC_ASSET_REVISION || '1.6.0').trim() || '1.6.0';
   const proxyTimeoutMs = resolveProxyTimeoutMs(env);
+  const httpKeepAliveTimeoutMs = resolveKeepAliveTimeoutMs(env);
 
   const desktopConfig = capabilities.desktop.supported ? (cfg.desktop || null) : null;
 
@@ -206,11 +310,19 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
     clientIpHeader,
     clientIpHeaderSource,
     ipAcl,
+    originVerify,
     oauthCallbackPublic,
     oauthCallbackPublicSource,
     mcpOauthCallbackPublic,
     mcpOauthCallbackPublicSource,
+    healthzPublicMinimal,
+    healthzPublicMinimalSource,
+    cookieSameSite,
+    cookieSameSiteSource,
+    wsTrustForwardedHost,
+    wsTrustForwardedHostSource,
     proxyTimeoutMs,
+    httpKeepAliveTimeoutMs,
     autoHealPlugins,
     autoHealMaxPerBoot,
     pruneStaleBundles,
@@ -232,12 +344,19 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
       ipEmergencyAllowlist: envIpEmergencyRaw ? 'env' : 'default',
       publicHost: publicHostSource,
       oauthCallbackPublic: oauthCallbackPublicSource,
-      mcpOauthCallbackPublic: mcpOauthCallbackPublicSource
+      mcpOauthCallbackPublic: mcpOauthCallbackPublicSource,
+      healthzPublicMinimal: healthzPublicMinimalSource,
+      cookieSameSite: cookieSameSiteSource,
+      wsTrustForwardedHost: wsTrustForwardedHostSource,
+      originVerifyEnabled: originVerifyEnabledSource,
+      originVerifyHeader: originVerifyHeaderSource,
+      originVerifySecret: originVerifySecretSource
     }
   };
 }
 
 module.exports = {
   buildRuntimeConfig,
-  resolveProxyTimeoutMs
+  resolveProxyTimeoutMs,
+  resolveKeepAliveTimeoutMs
 };

@@ -20,6 +20,26 @@ let AUTH_TOKEN = (process.env.AUTH_TOKEN || process.env.ACCESS_CODE || '').trim(
 const COOKIE_NAME = 'dsh_auth_session';
 const COOKIE_MAX_AGE = Number(process.env.COOKIE_MAX_AGE) || 30 * 24 * 3600; // 30 days
 
+function normalizeCookieSameSite(raw) {
+  const v = String(raw || '').trim().toLowerCase();
+  return v === 'lax' ? 'lax' : 'strict';
+}
+
+let cookieSameSite = normalizeCookieSameSite(process.env.COOKIE_SAMESITE);
+
+function setCookieSameSite(val) {
+  cookieSameSite = normalizeCookieSameSite(val);
+  return cookieSameSite;
+}
+
+function getCookieSameSite() {
+  return cookieSameSite;
+}
+
+function formatSameSiteAttr() {
+  return cookieSameSite === 'lax' ? 'Lax' : 'Strict';
+}
+
 function initSigningSecret() {
   if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 16) {
     return process.env.SESSION_SECRET.trim();
@@ -230,17 +250,20 @@ function authenticateRequestWithRateLimit(req, rateLimitMod, trustConfig = null)
 function setAuthCookie(res, req) {
   const sessionVal = signSession();
   const secureFlag = isSecureRequest(req) ? '; Secure' : '';
-  const cookieStr = `${COOKIE_NAME}=${encodeURIComponent(sessionVal)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${COOKIE_MAX_AGE}${secureFlag}`;
+  const cookieStr = `${COOKIE_NAME}=${encodeURIComponent(sessionVal)}; Path=/; HttpOnly; SameSite=${formatSameSiteAttr()}; Max-Age=${COOKIE_MAX_AGE}${secureFlag}`;
   res.setHeader('Set-Cookie', cookieStr);
 }
 
 function clearAuthCookie(res) {
-  res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`);
+  res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=${formatSameSiteAttr()}; Max-Age=0`);
 }
 
 module.exports = {
   COOKIE_NAME,
   COOKIE_MAX_AGE,
+  normalizeCookieSameSite,
+  setCookieSameSite,
+  getCookieSameSite,
   isAuthEnabled,
   updateAuthToken,
   getAuthToken,

@@ -7,14 +7,14 @@
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的开箱即用容器化套件<br>
 统一安全网关 · DSH 同源 Web Admin 控制台 · 容器虚拟桌面 · 配置快照，一条命令启动。
 
-[![Suite](https://img.shields.io/badge/Suite-v1.0.7-111827?style=flat-square)](CHANGELOG.md)
+[![Suite](https://img.shields.io/badge/Suite-v1.0.8-111827?style=flat-square)](CHANGELOG.md)
 [![DSH Engine](https://img.shields.io/badge/DSH_Engine-%E2%89%A5_0.2.3--alpha.2-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases)
 [![Node.js](https://img.shields.io/badge/Node.js-24.22.3-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Debian](https://img.shields.io/badge/Debian-13_Trixie-A81D33?style=flat-square&logo=debian&logoColor=white)](https://www.debian.org/)
 [![Arch](https://img.shields.io/badge/Arch-amd64_%C2%B7_arm64_(mini)-6B7280?style=flat-square)](#镜像选型)
 [![GHCR](https://img.shields.io/badge/GHCR-deepseek--harness--docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://github.com/misaka-link/deepseek-harness-docker/pkgs/container/deepseek-harness-docker)
 
-本项目工程版本 `1.0.7` ｜ 兼容官方 DSH 核心 `>= 0.2.3-alpha.2`（当前内置 `0.4.0-alpha.1`）
+本项目工程版本 `1.0.8` ｜ 兼容官方 DSH 核心 `>= 0.2.3-alpha.2`（当前内置 `0.4.0-rc.1`）
 
 **[镜像选型](#镜像选型)** · **[快速启动](#快速启动)** · **[界面预览](#界面预览)** · **[环境变量](#环境变量)** · **[进阶部署](#进阶部署)** · **[更新日志](#更新日志)**
 
@@ -73,10 +73,10 @@
 
 | 变体 | 浮动标签 | 工程版本锁定 | 内置 DSH 版本锁定 | 别名 | 架构 |
 |---|---|---|---|---|---|
-| 标准版 | `:latest` | `:1.0.7` · `:v1.0.7` | `:0.4.0-alpha.1` · `:dsh-0.4.0-alpha.1` | `:standard` · `:latest-standard` | `linux/amd64` |
-| 插件商店版 | `:latest-market` | `:1.0.7-market` · `:v1.0.7-market` | `:0.4.0-alpha.1-market` · `:dsh-0.4.0-alpha.1-market` | `:market` | `linux/amd64` |
-| 完全体版 | `:latest-full` | `:1.0.7-full` · `:v1.0.7-full` | `:0.4.0-alpha.1-full` · `:dsh-0.4.0-alpha.1-full` | `:full` | `linux/amd64` |
-| 轻量精简版 | `:latest-mini` | `:1.0.7-mini` · `:v1.0.7-mini` | `:0.4.0-alpha.1-mini` · `:dsh-0.4.0-alpha.1-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
+| 标准版 | `:latest` | `:1.0.8` · `:v1.0.8` | `:0.4.0-rc.1` · `:dsh-0.4.0-rc.1` | `:standard` · `:latest-standard` | `linux/amd64` |
+| 插件商店版 | `:latest-market` | `:1.0.8-market` · `:v1.0.8-market` | `:0.4.0-rc.1-market` · `:dsh-0.4.0-rc.1-market` | `:market` | `linux/amd64` |
+| 完全体版 | `:latest-full` | `:1.0.8-full` · `:v1.0.8-full` | `:0.4.0-rc.1-full` · `:dsh-0.4.0-rc.1-full` | `:full` | `linux/amd64` |
+| 轻量精简版 | `:latest-mini` | `:1.0.8-mini` · `:v1.0.8-mini` | `:0.4.0-rc.1-mini` · `:dsh-0.4.0-rc.1-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
 
 底座镜像：Standard / Market / Mini 基于 `node:24.22.3-trixie-slim`，Full 基于 `node:24.22.3-trixie`。
 
@@ -107,7 +107,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest
 ```
 
-<sub>锁定版本：`:1.0.7` 或 `:0.4.0-alpha.1`</sub>
+<sub>锁定版本：`:1.0.8` 或 `:0.4.0-rc.1`</sub>
 
 <details>
 <summary><b>插件商店版</b>（<code>:latest-market</code>）· 预装 <code>dshmarket</code> 与思考强度插件</summary>
@@ -126,7 +126,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-market
 ```
 
-<sub>锁定版本：`:1.0.7-market` 或 `:0.4.0-alpha.1-market`</sub>
+<sub>锁定版本：`:1.0.8-market` 或 `:0.4.0-rc.1-market`</sub>
 
 </details>
 
@@ -147,7 +147,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-full
 ```
 
-<sub>锁定版本：`:1.0.7-full` 或 `:0.4.0-alpha.1-full`</sub>
+<sub>锁定版本：`:1.0.8-full` 或 `:0.4.0-rc.1-full`</sub>
 
 </details>
 
@@ -167,7 +167,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-mini
 ```
 
-<sub>Mini 镜像不含 Chromium，**无需挂载 `./data/browser`**。锁定版本：`:1.0.7-mini` 或 `:0.4.0-alpha.1-mini`</sub>
+<sub>Mini 镜像不含 Chromium，**无需挂载 `./data/browser`**。锁定版本：`:1.0.8-mini` 或 `:0.4.0-rc.1-mini`</sub>
 
 </details>
 
@@ -208,7 +208,7 @@ docker compose up -d
 
 ### 工作区与安全认证
 
-| 访问认证与初始化向导 | 官方 DSH Web 工作区（`0.4.0-alpha.1`） |
+| 访问认证与初始化向导 | 官方 DSH Web 工作区（`0.4.0-rc.1`） |
 | :---: | :---: |
 | ![访问认证](doc/01-login-auth.png) | ![DSH Web 工作区](doc/02-dsh-web.png) |
 | 未配置口令时进入 `/setup` 强口令向导，支持 8 语言与深色模式 | 原生压缩资源透传，HTTPS 下自动升级 `wss://` |
@@ -259,6 +259,13 @@ docker compose up -d
 | `DSH_WORKSPACE` | `/workspace` | DSH 默认项目工作区目录 |
 | `NPM_REGISTRY` | `https://registry.npmmirror.com` | 默认 npm / pnpm 镜像源（支持在管理后台在线切换并持久化） |
 | `TRUST_PROXY` | `0` | 部署在可信反向代理后时设为 `1`（显式环境变量优先于持久化配置） |
+| `TRUSTED_PROXIES` | *(本机回环及内网/Docker 默认网段)* | 可信反向代理 CIDR 列表（逗号分隔；`TRUST_PROXY=1` 时仅对命中网段采信转发头） |
+| `CLIENT_IP_HEADER` | `x-forwarded-for` | 真实客户端 IP 提取头（支持 `cf-connecting-ip` / `x-real-ip` / `true-client-ip` / `ali-cdn-real-ip` / `eo-connecting-ip` / `auto` 或自定义 CDN/WAF 请求头） |
+| `IP_ACL_MODE` | `off` | IP 黑白名单访问控制模式（`off` / `denylist` / `allowlist` / `both`，配合 `IP_ALLOWLIST` / `IP_DENYLIST` / `IP_ALLOWLIST_EMERGENCY`；环境变量优先，可用于误锁紧急解锁） |
+| `HEALTHZ_PUBLIC_MINIMAL` | `0` | 设为 `1` 时外部访问 `/healthz` 仅返回 `{ ok: true }`，回环直连保留完整诊断 |
+| `COOKIE_SAMESITE` | `strict` | 会话 Cookie 的 SameSite 策略（`strict` / `lax`；经由 Cloudflare Access 等外部 SSO 跳回时建议设为 `lax`） |
+| `WS_TRUST_FORWARDED_HOST` | `0` | 设为 `1` 时 WebSocket 同源校验信任来自可信代理的 `X-Forwarded-Host` |
+| `ORIGIN_VERIFY_ENABLED` / `HEADER` / `SECRET` | `0` / `x-origin-secret` / *(空)* | 回源鉴权：防止绕过 CDN/WAF 直连源站 IP（`ORIGIN_VERIFY_ENABLED=0` 可用于误配紧急解锁） |
 | `PUBLIC_HOST` | *(空)* | 对外域名白名单（逗号分隔，用于 WebSocket 同源校验；显式环境变量优先） |
 | `DSH_DESKTOP_ENABLED` | `1` | 是否启用容器虚拟桌面 *(仅 standard / market / full 生效)* |
 | `DSH_DESKTOP_WIDTH` / `HEIGHT` | `1920` / `1080` | 虚拟桌面分辨率（支持在后台动态调整） |
@@ -335,7 +342,7 @@ DeepSeek 平台 OAuth 仅接受 `localhost` 回调地址。本套件内置回调
 
 ### ARM64 主机
 
-仅 `mini` 变体（`:latest-mini` / `:1.0.7-mini`）提供 `linux/amd64` + `linux/arm64` 双架构 Manifest，适用于 Apple Silicon、树莓派、RK3588 等 ARM64 主机：
+仅 `mini` 变体（`:latest-mini` / `:1.0.8-mini`）提供 `linux/amd64` + `linux/arm64` 双架构 Manifest，适用于 Apple Silicon、树莓派、RK3588 等 ARM64 主机：
 
 ```bash
 docker image inspect ghcr.io/misaka-link/deepseek-harness-docker:latest-mini -f '{{.Architecture}}'
@@ -350,6 +357,11 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 
 ## 更新日志（仅最近 3 个版本）
 
+### v1.0.8
+
+- **内置 DSH 核心升级至 `@deepseek-ai/dsh@0.4.0-rc.1`**：同步更新供应链 SHA-512 哈希与内置容器助手回退版本，`compatibilityV3` 兼容矩阵更新至 `<=0.4.0-rc.1`（覆盖 `0.4.0-rc.1` / `0.4.0-alpha.3` / `0.4.0-alpha.2` / `0.3.0-rc.5`）；上游新增内置 SQLite FTS5 会话全文检索索引，并将 Cordis 4.3 与 Schemastery 3.21 升级至稳定版。
+- **新增反代 / CDN / WAF 网关热生效适配与边界加固**：支持阿里云（`ali-cdn-real-ip`）/ 腾讯云 EdgeOne（`eo-connecting-ip`）/ 自定义 WAF 真实 IP 头、管理后台热生效开关（`HEALTHZ_PUBLIC_MINIMAL`、`COOKIE_SAMESITE=strict|lax`、`WS_TRUST_FORWARDED_HOST` 及带防自锁预检与 60 秒自动回滚的回源鉴权 `ORIGIN_VERIFY_ENABLED` / `HEADER` / `SECRET`）、65s HTTP 长连接对齐、20s SSE 心跳保活、上游流式/HTML/API/快照防缓存与 `O_NOFOLLOW`，并加固本机回环反代与 WebSocket 跨端口同源边界。
+
 ### v1.0.7
 
 - **内置 DSH 核心升级至 `@deepseek-ai/dsh@0.4.0-alpha.1`**：同步供应链 SHA-512 哈希与内置容器助手回退版本；新增 `compatibilityV3` 版本兼容矩阵（破坏性阻断上界提升至 `>=0.5.0-0`）并冻结 `compatibilityV2` 保护存量 `v1.0.4~v1.0.6` 容器；适配 `0.4.0-alpha.1` 退役包清理、非 Web 宿主包拦截及 `landlock-run` / `libvips` 原生依赖保护（上游 `0.4.0-alpha.1` 会将 `workspace`/`schedule` 单向升级至 v3，如需回退 `0.3.x` 请配合快照还原）。
@@ -359,11 +371,6 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 
 - **内置 DSH 核心升级至 `@deepseek-ai/dsh@0.3.0-rc.4`**：同步更新供应链 SHA-512 哈希、内置容器助手默认回退版本与 `compatibilityV2` 版本兼容矩阵（推荐核心与上界更新为 `<=0.3.0-rc.4`，已适配列表同步收录 `0.3.0-rc.3` 与 `0.3.0-rc.4`），包含上游对 Bash 工具省略 `description` 参数直接执行命令的兼容优化。
 - **上游聊天模式（Chat）工具范围说明（`0.3.0-rc.3+`）**：内置 `chat` 预设现仅暴露 `web_search` 与 `web_fetch` 并省略工作目录提醒；如需调用容器浏览器桌面等插件工具（`browser_*`），请在「标准模式（Standard）」下新建会话。
-
-### v1.0.5
-
-- **内置 DSH 核心升级至 `@deepseek-ai/dsh@0.3.0-rc.2`**：同步更新供应链 SHA-512 哈希、内置助手回退版本与 `compatibilityV2` 版本兼容矩阵（推荐版本与上界更新为 `<=0.3.0-rc.2`）。
-- **适配 `0.3.0-rc.2` 官方拓展目录变更**：将上游已退役的 `@deepseek-ai/dsh-cua-bundle` 纳入存量数据卷幽灵 bundle 自动清理清单，并在管理控制台插件管理器常驻拦截非 Web Profile 模板包（`dsh-cua-mcp`、`dsh-headless`、`dsh-sdk-*`、`dsh-acp-app`）与已退役包。
 
 完整变更说明见 [CHANGELOG.md](CHANGELOG.md)；`0.x` 历史版本记录已归档于 `low` 分支。
 

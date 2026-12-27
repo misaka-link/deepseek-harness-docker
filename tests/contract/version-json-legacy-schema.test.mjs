@@ -133,15 +133,15 @@ check('所有低于 0.2.3-alpha.2 的旧引擎均返回 danger + engine-unsuppor
   }
 });
 
-check('0.4.0-alpha.1、0.3.0-rc.1..4 与 0.2.3-alpha.2..4 均判定为 success + adapted；0.3.0 / 0.4.0 判定为 warning + unadapted（支持在线切换）', () => {
-  for (const v of ['0.4.0-alpha.1', '0.3.0-rc.4', '0.3.0-rc.3', '0.3.0-rc.2', '0.3.0-rc.1', '0.2.3-alpha.4', '0.2.3-alpha.3', '0.2.3-alpha.2']) {
+check('0.4.0-rc.1、0.4.0-alpha.1..3、0.3.0-rc.1..5 与 0.2.3-alpha.2..4 均判定为 success + adapted；0.3.0 / 0.4.0-rc.2 / 0.4.0 判定为 warning + unadapted（支持在线切换）', () => {
+  for (const v of ['0.4.0-rc.1', '0.4.0-alpha.3', '0.4.0-alpha.2', '0.4.0-alpha.1', '0.3.0-rc.5', '0.3.0-rc.4', '0.3.0-rc.3', '0.3.0-rc.2', '0.3.0-rc.1', '0.2.3-alpha.4', '0.2.3-alpha.3', '0.2.3-alpha.2']) {
     const adapted = versionService.evaluateTargetVersion(v, versionJson);
     assert.equal(adapted.level, 'success', `${v} level`);
     assert.equal(adapted.kind, 'adapted', `${v} kind`);
     assert.equal(adapted.isAdapted, true, `${v} isAdapted`);
   }
 
-  for (const v of ['0.2.4', '0.3.0', '0.3.1', '0.4.0-rc.1', '0.4.0']) {
+  for (const v of ['0.2.4', '0.3.0', '0.3.1', '0.4.0-rc.2', '0.4.0']) {
     const futurePatch = versionService.evaluateTargetVersion(v, versionJson);
     assert.equal(futurePatch.level, 'warning', `${v} level`);
     assert.equal(futurePatch.kind, 'unadapted', `${v} kind`);

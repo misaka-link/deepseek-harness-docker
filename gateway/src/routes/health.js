@@ -5,7 +5,9 @@
  */
 
 const session = require('../auth/session');
+const rateLimit = require('../auth/rate-limit');
 const setupGate = require('../auth/setup-gate');
+const trustBoundary = require('../auth/trust-boundary');
 const { resolveProjectVersion } = require('../core/project-version');
 const { sendJson } = require('../http/respond');
 
@@ -18,6 +20,18 @@ function handleHealthz(req, res, ctx) {
     getWatchdogStatusSafe,
     getConfigState
   } = ctx;
+
+  if (Boolean(runtimeConfig && runtimeConfig.healthzPublicMinimal)) {
+    const diag = trustBoundary.inspectClientIp(req);
+    let isFullAllowed = diag.isDirectLoopback;
+    if (!isFullAllowed && session.isAuthEnabled()) {
+      const authRes = session.authenticateRequestWithRateLimit(req, rateLimit);
+      isFullAllowed = Boolean(authRes.ok && !authRes.rateLimited);
+    }
+    if (!isFullAllowed) {
+      return sendJson(res, 200, { ok: true });
+    }
+  }
 
   const ds = desktopManager.getStatus();
   const dsh = dshManager.getStatus();

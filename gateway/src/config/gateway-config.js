@@ -250,6 +250,12 @@ function mergeSaveGatewayConfig(patch = {}, opts = {}) {
       ...patch.ipAcl
     };
   }
+  if (isPlainObject(existing.originVerify) && isPlainObject(patch.originVerify)) {
+    merged.originVerify = {
+      ...existing.originVerify,
+      ...patch.originVerify
+    };
+  }
 
   try {
     writeFileAtomicSync(configFile, JSON.stringify(merged, null, 2) + '\n', { mode: 0o600 });

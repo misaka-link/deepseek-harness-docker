@@ -29,7 +29,31 @@ const VALID_CLIENT_IP_HEADERS = new Set([
   'cf-connecting-ip',
   'x-real-ip',
   'true-client-ip',
+  'ali-cdn-real-ip',
+  'eo-connecting-ip',
   'auto'
+]);
+
+const FORBIDDEN_CUSTOM_IP_HEADERS = new Set([
+  'host',
+  'cookie',
+  'authorization',
+  'content-type',
+  'content-length',
+  'origin',
+  'referer',
+  'user-agent',
+  'accept',
+  'accept-encoding',
+  'accept-language',
+  'connection',
+  'upgrade',
+  'transfer-encoding',
+  'sec-websocket-key',
+  'sec-websocket-version',
+  'x-dsh-auth-token',
+  'x-forwarded-proto',
+  'x-forwarded-host'
 ]);
 
 /**
@@ -205,9 +229,16 @@ function matchBlockList(blockList, ip) {
   }
 }
 
+function isValidClientIpHeaderName(raw) {
+  const v = String(raw || '').trim().toLowerCase();
+  if (!v) return false;
+  if (VALID_CLIENT_IP_HEADERS.has(v)) return true;
+  return /^[a-z][a-z0-9-]{1,63}$/.test(v) && !FORBIDDEN_CUSTOM_IP_HEADERS.has(v);
+}
+
 function normalizeClientIpHeader(raw) {
   const v = String(raw || '').trim().toLowerCase();
-  return VALID_CLIENT_IP_HEADERS.has(v) ? v : 'x-forwarded-for';
+  return isValidClientIpHeaderName(v) ? v : 'x-forwarded-for';
 }
 
 function readSingleHeaderString(headers, name) {
@@ -330,10 +361,36 @@ function inspectClientIp(req, overrideConfig = null) {
   const xRealIpRaw = readSingleHeaderString(headers, 'x-real-ip');
   const cfIpRaw = readSingleHeaderString(headers, 'cf-connecting-ip');
   const trueClientIpRaw = readSingleHeaderString(headers, 'true-client-ip');
+  const aliIpRaw = readSingleHeaderString(headers, 'ali-cdn-real-ip');
+  const eoIpRaw = readSingleHeaderString(headers, 'eo-connecting-ip');
   const xfpRaw = readSingleHeaderString(headers, 'x-forwarded-proto');
+  const requestHost = readSingleHeaderString(headers, 'host');
+  const xForwardedHost = readSingleHeaderString(headers, 'x-forwarded-host');
 
+  const mode = cfg.clientIpHeader;
   const xffChain = parseXffChain(xffRaw);
-  const hasForwardedHeaders = Boolean(xffRaw || xRealIpRaw || cfIpRaw || trueClientIpRaw);
+  const customModeHeaderRaw = mode && !VALID_CLIENT_IP_HEADERS.has(mode)
+    ? readSingleHeaderString(headers, mode)
+    : '';
+  const hasForwardedHeaders = Boolean(
+    xffRaw ||
+    xRealIpRaw ||
+    cfIpRaw ||
+    trueClientIpRaw ||
+    aliIpRaw ||
+    eoIpRaw ||
+    customModeHeaderRaw
+  );
+  const hasAnyProxyIndicator = Boolean(
+    hasForwardedHeaders ||
+    xfpRaw ||
+    xForwardedHost ||
+    readSingleHeaderString(headers, 'x-forwarded-port') ||
+    readSingleHeaderString(headers, 'forwarded') ||
+    readSingleHeaderString(headers, 'via') ||
+    readSingleHeaderString(headers, 'cdn-loop') ||
+    readSingleHeaderString(headers, 'cf-ray')
+  );
   const peerTrusted = Boolean(cfg.trustProxy && directIp && matchBlockList(cfg._compiledProxies, directIp));
   const socketEncrypted = Boolean(req && req.socket && req.socket.encrypted);
   const xfpHttps = Boolean(xfpRaw && xfpRaw.split(',')[0].trim().toLowerCase() === 'https');
@@ -353,8 +410,6 @@ function inspectClientIp(req, overrideConfig = null) {
     }
   } else {
     // Peer is trusted; extract client IP according to configured header strategy
-    const mode = cfg.clientIpHeader;
-
     const tryHeader = (headerName, rawVal) => {
       const parsed = parseSingleIpHeader(rawVal);
       if (parsed) {
@@ -388,6 +443,14 @@ function inspectClientIp(req, overrideConfig = null) {
       if (!tryHeader('cf-connecting-ip', cfIpRaw)) {
         warning = warning || 'expected_header_missing';
       }
+    } else if (mode === 'ali-cdn-real-ip') {
+      if (!tryHeader('ali-cdn-real-ip', aliIpRaw)) {
+        warning = warning || 'expected_header_missing';
+      }
+    } else if (mode === 'eo-connecting-ip') {
+      if (!tryHeader('eo-connecting-ip', eoIpRaw)) {
+        warning = warning || 'expected_header_missing';
+      }
     } else if (mode === 'x-real-ip') {
       if (!tryHeader('x-real-ip', xRealIpRaw)) {
         if (!walkXff()) warning = warning || 'expected_header_missing';
@@ -399,19 +462,30 @@ function inspectClientIp(req, overrideConfig = null) {
     } else if (mode === 'auto') {
       if (!tryHeader('cf-connecting-ip', cfIpRaw)) {
         if (!tryHeader('true-client-ip', trueClientIpRaw)) {
-          if (!tryHeader('x-real-ip', xRealIpRaw)) {
-            walkXff();
+          if (!tryHeader('eo-connecting-ip', eoIpRaw)) {
+            if (!tryHeader('ali-cdn-real-ip', aliIpRaw)) {
+              if (!tryHeader('x-real-ip', xRealIpRaw)) {
+                walkXff();
+              }
+            }
           }
         }
       }
+    } else if (mode === 'x-forwarded-for') {
+      walkXff();
+    } else if (isValidClientIpHeaderName(mode)) {
+      const customVal = readSingleHeaderString(headers, mode);
+      if (!tryHeader(mode, customVal)) {
+        warning = warning || 'expected_header_missing';
+      }
     } else {
-      // Default: 'x-forwarded-for'
+      // Fallback: 'x-forwarded-for'
       walkXff();
     }
   }
 
   const chain = [];
-  if (source === 'cf-connecting-ip' || source === 'x-real-ip' || source === 'true-client-ip') {
+  if (source !== 'socket' && source !== 'x-forwarded-for') {
     if (clientIp && clientIp !== 'unknown') chain.push(clientIp);
     for (const hop of xffChain) {
       if (chain[chain.length - 1] !== hop) chain.push(hop);
@@ -433,14 +507,18 @@ function inspectClientIp(req, overrideConfig = null) {
     peerTrusted,
     clientIpHeader: cfg.clientIpHeader,
     isSecure,
-    isDirectLoopback: Boolean(directIp && isLoopbackIp(directIp) && source === 'socket'),
+    isDirectLoopback: Boolean(directIp && isLoopbackIp(directIp) && source === 'socket' && !hasAnyProxyIndicator),
+    requestHost,
     chain,
     headersPresent: {
       xForwardedFor: xffRaw,
       xRealIp: xRealIpRaw,
       cfConnectingIp: cfIpRaw,
       trueClientIp: trueClientIpRaw,
-      xForwardedProto: xfpRaw
+      aliCdnRealIp: aliIpRaw,
+      eoConnectingIp: eoIpRaw,
+      xForwardedProto: xfpRaw,
+      xForwardedHost
     },
     warning
   };
@@ -460,8 +538,8 @@ function isSecureRequest(req, overrideConfig = null) {
   try {
     if (req.socket && req.socket.encrypted) return true;
     if (!isTrustedProxyPeer(req, overrideConfig)) return false;
-    const proto = req.headers && req.headers['x-forwarded-proto'];
-    if (typeof proto === 'string' && proto.split(',')[0].trim().toLowerCase() === 'https') {
+    const proto = readSingleHeaderString(req.headers, 'x-forwarded-proto');
+    if (proto && proto.split(',')[0].trim().toLowerCase() === 'https') {
       return true;
     }
   } catch {}
@@ -471,12 +549,14 @@ function isSecureRequest(req, overrideConfig = null) {
 module.exports = {
   DEFAULT_TRUSTED_PROXIES,
   VALID_CLIENT_IP_HEADERS,
+  FORBIDDEN_CUSTOM_IP_HEADERS,
   normalizeIp,
   isLoopbackIp,
   parseIpEntryList,
   parseIpOrCidr,
   compileIpRules,
   matchBlockList,
+  isValidClientIpHeaderName,
   normalizeClientIpHeader,
   buildTrustConfig,
   configureTrustBoundary,

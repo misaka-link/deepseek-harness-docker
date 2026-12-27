@@ -11,40 +11,61 @@
   },
   "supply": {
     "pnpmVersion": "12.5.1",
-    "dshVersion": "0.4.0-alpha.1",
-    "dshIntegrity": "sha512-eKYEVAZzrTwGUa2dxWD6Gwc3jWJPj0zrnuyYVIjfkUFg+Cb6dxSsrHDDGhFjTuOzq6ZK/Y/YB+ldmkU0mr+tjw==",
+    "dshVersion": "0.4.0-rc.1",
+    "dshIntegrity": "sha512-Z255EeeCHrUA7b/4Wp2nR0NvlpqN/rG2Yd3Axci4/7ddnvGd/gsjLcnGjVSIEDp07eav5ZRci3g16hSOmHbJfQ==",
     "marketPlugins": {
       "dshmarket": "latest",
       "@hytime/dsh-thinking-effort": "latest"
     },
-    "note": "供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件配置为 latest，每次构建拉取最新社区版本。dshVersion 0.4.0-alpha.1 来源 npm dist-tag alpha。"
+    "note": "供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件配置为 latest，每次构建拉取最新社区版本。dshVersion 0.4.0-rc.1 来源 npm dist-tag next。"
   },
   "latest": {
-    "version": "1.0.7",
-    "releaseDate": "2026-12-24",
-    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.7",
-    "changelog": "内置 DSH 核心升级至 0.4.0-alpha.1 并启用 compatibilityV3 兼容矩阵；新增网关统一真实 IP 解析引擎（CIDR 可信代理边界与连接诊断）及热生效 IP 黑白名单访问控制（防自锁、60 秒确认回滚与 WS 实时踢断）；修复非可信代理伪造转发头与 Bearer/Header 鉴权未限流问题",
+    "version": "1.0.8",
+    "releaseDate": "2026-12-27",
+    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.8",
+    "changelog": "内置 DSH 核心升级至 0.4.0-rc.1（兼容矩阵同步覆盖 0.4.0-rc.1 / 0.4.0-alpha.3 / 0.4.0-alpha.2 / 0.3.0-rc.5）；全面增强网关反代、CDN 与 WAF 适配并新增多项热生效开关（回源共享密钥防绕过、/healthz 公网最小化、Cookie SameSite 策略、WS 信任 X-Forwarded-Host 及阿里云/腾讯云/自定义真实 IP 头）；补齐 65s HTTP Keep-Alive 对齐、SSE 心跳防缓冲与快照下载防缓存/防符号链接加固",
     "changelogList": [
-      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.4.0-alpha.1：同步供应链 SHA-512 哈希、内置容器助手回退版本（并优先兼容 remote:account 服务名），新增 compatibilityV3 兼容矩阵（推荐版本 0.4.0-alpha.1，破坏性阻断上界提升至 >=0.5.0-0），同时冻结 compatibilityV2 保护存量 v1.0.4~v1.0.6 容器",
-      "适配 0.4.0-alpha.1 官方拓展目录与原生依赖变更：将退役的 @deepseek-ai/dsh-experimental-ralph-bundle 及 4 个移除内部包纳入幽灵 bundle 自动清理，插件管理器拦截 @deepseek-ai/dsh-desktop-host；Dockerfile 与 prune-runtime-deps 补齐 node-addon-system-linux-*（landlock-run）与 libvips-cpp.so.* 原生保护",
-      "新增统一真实 IP 解析引擎与安全边界加固：支持 TRUSTED_PROXIES CIDR 校验、CLIENT_IP_HEADER 策略与部署场景预设；修复非可信来源伪造 X-Forwarded-For / X-Forwarded-Proto 绕过安全边界及 Bearer / X-DSH-Token 鉴权路径未纳入限流的问题",
-      "新增热生效 IP 黑白名单访问控制（IP_ACL_MODE / IP_ALLOWLIST / IP_DENYLIST / IP_ALLOWLIST_EMERGENCY）：支持 IPv4/IPv6 与 CIDR 规则、管理后台实时连接诊断条、防自锁预检、60 秒确认自动回滚及活跃 WebSocket 即时踢断"
+      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.4.0-rc.1：同步供应链 SHA-512 哈希与内置容器助手回退版本，更新 compatibilityV3 兼容矩阵（推荐版本 0.4.0-rc.1，兼容上界 <=0.4.0-rc.1，同步收录 0.4.0-alpha.3 / 0.4.0-alpha.2 / 0.3.0-rc.5），保持 compatibilityV2 及更早矩阵冻结以保护存量容器",
+      "新增反代 / CDN / WAF 热生效网关开关与 8 语言管理后台控制：支持阿里云 Ali-CDN-Real-IP、腾讯云 EO-Connecting-IP 与自定义 WAF 单值真实 IP 头；新增 /healthz 公网最小化（HEALTHZ_PUBLIC_MINIMAL）、Cookie SameSite 策略（COOKIE_SAMESITE=strict|lax）、可信代理下 WebSocket 信任 X-Forwarded-Host（WS_TRUST_FORWARDED_HOST）及回源共享密钥防绕过校验（ORIGIN_VERIFY_ENABLED / HEADER / SECRET，含防自锁预检、60 秒确认自动回滚与活跃 WS 即时踢断）",
+      "反代 / CDN 流式传输与防缓存加固：HTTP keepAliveTimeout 默认提升至 65s（可配 HTTP_KEEP_ALIVE_TIMEOUT_MS）并修复首字节超时监听器残留；管理端 SSE 新增 20s 注释心跳，上游 text/event-stream 自动追加 X-Accel-Buffering: no 与 no-transform，HTML / 动态 API / OAuth 回调 / 快照下载补齐防缓存头与 Content-Length，快照下载改用 O_NOFOLLOW 防符号链接读取",
+      "安全边界加固：封堵经本机回环反代转发时误判直连回环及 WS 默认端口跨端口同源绕过漏洞，/healthz 鉴权纳入限流保护，修复保存系统配置日志泄露回源密钥与修改非 ACL 开关误消 60 秒回滚定时问题"
     ],
     "changelogI18n": {
       "en": [
-        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.4.0-alpha.1: sync supply-chain SHA-512 hash, builtin helper fallback version (with remote:account preference), and introduce compatibilityV3 (recommended 0.4.0-alpha.1, ceiling >=0.5.0-0) while freezing compatibilityV2 for v1.0.4~v1.0.6 containers",
-        "Adapt to 0.4.0-alpha.1 bundle catalog and native runtime changes: add retired @deepseek-ai/dsh-experimental-ralph-bundle and 4 removed internal packages to stale-bundle cleanup, block @deepseek-ai/dsh-desktop-host in plugin manager, and preserve node-addon-system-linux-* (landlock-run) and libvips-cpp.so.* in Dockerfile & runtime pruning",
-        "Add unified real client IP resolution & trust-boundary hardening: enforce TRUSTED_PROXIES CIDR verification and CLIENT_IP_HEADER policies, block spoofed X-Forwarded-For / X-Forwarded-Proto from untrusted peers, and apply auth rate limiting across Bearer / X-DSH-Token paths",
-        "Add hot-apply IP allowlist/denylist access control (IP_ACL_MODE / IP_ALLOWLIST / IP_DENYLIST / IP_ALLOWLIST_EMERGENCY) with IPv4/IPv6 CIDR support, live connection diagnostics, self-lockout precheck, 60s confirm-or-rollback guard, and live WebSocket kick"
+        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.4.0-rc.1: sync supply-chain SHA-512 integrity hash and builtin helper fallback version, update compatibilityV3 (recommended 0.4.0-rc.1, range <=0.4.0-rc.1, adding 0.4.0-alpha.3 / 0.4.0-alpha.2 / 0.3.0-rc.5) while keeping legacy matrices frozen",
+        "Add hot-apply reverse-proxy / CDN / WAF gateway toggles with 8-language Admin UI: support Ali-CDN-Real-IP, EO-Connecting-IP, and custom WAF single-value client IP headers; add public minimal /healthz (HEALTHZ_PUBLIC_MINIMAL), Cookie SameSite mode (COOKIE_SAMESITE=strict|lax), opt-in trusted-proxy WebSocket X-Forwarded-Host (WS_TRUST_FORWARDED_HOST), and Origin Verify shared-secret gate (ORIGIN_VERIFY_ENABLED / HEADER / SECRET) with anti-lockout precheck, 60s confirm/rollback, and live WS kick",
+        "Harden reverse-proxy / CDN streaming & anti-caching: raise default HTTP keepAliveTimeout to 65s (HTTP_KEEP_ALIVE_TIMEOUT_MS) and remove lingering first-byte timeout listeners; add 20s SSE heartbeats, enforce X-Accel-Buffering: no on upstream event streams, override upstream Cache-Control on HTML / dynamic APIs / OAuth callbacks / snapshot downloads, and harden snapshot downloads with Content-Length and O_NOFOLLOW",
+        "Harden trust boundaries: prevent local loopback reverse proxies from inheriting direct-loopback exemptions or CSWSH localhost bypasses, enforce strict port isolation on WebSocket X-Forwarded-Host, rate-limit /healthz header auth, redact originVerify secrets in config save logs, and preserve active 60s rollback timers across non-ACL updates"
       ]
     },
     "dshChangelogList": [
-      "新增内置工作流与自动化任务调度能力，workspace / schedule 存储域升级至 v3 结构（注意：单向迁移，降级回 0.3.x 需配合快照还原）",
+      "新增内置 SQLite FTS5 会话全文检索索引（缓存落盘于 ~/.dsh/cache/session-search/），Cordis 4.3 与 Schemastery 3.21 正式毕业并升级内核稳定性",
+      "内置工作流与自动化任务调度能力，workspace / schedule 存储域升级至 v3 结构（注意：单向迁移，降级回 0.3.x 需配合快照还原）",
       "增强 Linux 系统隔离与原生能力集成（引入 node-addon-system / landlock-run 与 sharp libvips 原生运行库）",
       "官方拓展目录收敛：原实验性 dsh-experimental-ralph-bundle 及部分内部工作流包合并或退役"
     ]
   },
   "history": {
+    "1.0.7": {
+      "version": "1.0.7",
+      "releaseDate": "2026-12-24",
+      "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.7",
+      "changelog": "内置 DSH 核心升级至 0.4.0-alpha.1 并启用 compatibilityV3 兼容矩阵；新增网关统一真实 IP 解析引擎（CIDR 可信代理边界与连接诊断）及热生效 IP 黑白名单访问控制（防自锁、60 秒确认回滚与 WS 实时踢断）；修复非可信代理伪造转发头与 Bearer/Header 鉴权未限流问题",
+      "changelogList": [
+        "内置 DSH 核心升级至 @deepseek-ai/dsh@0.4.0-alpha.1：同步供应链 SHA-512 哈希、内置容器助手回退版本（并优先兼容 remote:account 服务名），新增 compatibilityV3 兼容矩阵（推荐版本 0.4.0-alpha.1，破坏性阻断上界提升至 >=0.5.0-0），同时冻结 compatibilityV2 保护存量 v1.0.4~v1.0.6 容器",
+        "适配 0.4.0-alpha.1 官方拓展目录与原生依赖变更：将退役的 @deepseek-ai/dsh-experimental-ralph-bundle 及 4 个移除内部包纳入幽灵 bundle 自动清理，插件管理器拦截 @deepseek-ai/dsh-desktop-host；Dockerfile 与 prune-runtime-deps 补齐 node-addon-system-linux-*（landlock-run）与 libvips-cpp.so.* 原生保护",
+        "新增统一真实 IP 解析引擎与安全边界加固：支持 TRUSTED_PROXIES CIDR 校验、CLIENT_IP_HEADER 策略与部署场景预设；修复非可信来源伪造 X-Forwarded-For / X-Forwarded-Proto 绕过安全边界及 Bearer / X-DSH-Token 鉴权路径未纳入限流的问题",
+        "新增热生效 IP 黑白名单访问控制（IP_ACL_MODE / IP_ALLOWLIST / IP_DENYLIST / IP_ALLOWLIST_EMERGENCY）：支持 IPv4/IPv6 与 CIDR 规则、管理后台实时连接诊断条、防自锁预检、60 秒确认自动回滚及活跃 WebSocket 即时踢断"
+      ],
+      "changelogI18n": {
+        "en": [
+          "Upgrade built-in DSH core to @deepseek-ai/dsh@0.4.0-alpha.1: sync supply-chain SHA-512 hash, builtin helper fallback version (with remote:account preference), and introduce compatibilityV3 (recommended 0.4.0-alpha.1, ceiling >=0.5.0-0) while freezing compatibilityV2 for v1.0.4~v1.0.6 containers",
+          "Adapt to 0.4.0-alpha.1 bundle catalog and native runtime changes: add retired @deepseek-ai/dsh-experimental-ralph-bundle and 4 removed internal packages to stale-bundle cleanup, block @deepseek-ai/dsh-desktop-host in plugin manager, and preserve node-addon-system-linux-* (landlock-run) and libvips-cpp.so.* in Dockerfile & runtime pruning",
+          "Add unified real client IP resolution & trust-boundary hardening: enforce TRUSTED_PROXIES CIDR verification and CLIENT_IP_HEADER policies, block spoofed X-Forwarded-For / X-Forwarded-Proto from untrusted peers, and apply auth rate limiting across Bearer / X-DSH-Token paths",
+          "Add hot-apply IP allowlist/denylist access control (IP_ACL_MODE / IP_ALLOWLIST / IP_DENYLIST / IP_ALLOWLIST_EMERGENCY) with IPv4/IPv6 CIDR support, live connection diagnostics, self-lockout precheck, 60s confirm-or-rollback guard, and live WebSocket kick"
+        ]
+      }
+    },
     "1.0.6": {
       "version": "1.0.6",
       "releaseDate": "2026-12-19",
@@ -355,10 +376,14 @@
   "compatibilityV3": {
     "schema": 3,
     "minDsh": "0.2.3-alpha.2",
-    "recommendedDsh": "0.4.0-alpha.1",
-    "supportedDshRange": ">=0.2.3-alpha.2 <=0.4.0-alpha.1",
+    "recommendedDsh": "0.4.0-rc.1",
+    "supportedDshRange": ">=0.2.3-alpha.2 <=0.4.0-rc.1",
     "adaptedVersions": [
+      "0.4.0-rc.1",
+      "0.4.0-alpha.3",
+      "0.4.0-alpha.2",
       "0.4.0-alpha.1",
+      "0.3.0-rc.5",
       "0.3.0-rc.4",
       "0.3.0-rc.3",
       "0.3.0-rc.2",

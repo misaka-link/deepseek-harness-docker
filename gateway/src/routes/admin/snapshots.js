@@ -126,14 +126,53 @@ const routes = [
       if (!filePath) {
         throw new AppError('SNAPSHOT_NOT_FOUND', { file }, 404, 'NOT_FOUND');
       }
+      let fd;
+      let stat;
+      try {
+        const flags = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0);
+        fd = fs.openSync(filePath, flags);
+        stat = fs.fstatSync(fd);
+      } catch {
+        if (fd !== undefined) {
+          try {
+            fs.closeSync(fd);
+          } catch {}
+        }
+        throw new AppError('SNAPSHOT_NOT_FOUND', { file }, 404, 'NOT_FOUND');
+      }
+      if (!stat || !stat.isFile()) {
+        try {
+          fs.closeSync(fd);
+        } catch {}
+        throw new AppError('SNAPSHOT_NOT_FOUND', { file }, 404, 'NOT_FOUND');
+      }
       const safeName = path.basename(filePath).replace(/["\r\n]/g, '_');
-      res.writeHead(200, {
-        'Content-Type': 'application/gzip',
-        'Content-Disposition': `attachment; filename="${safeName}"`
-      });
-      const stream = fs.createReadStream(filePath);
+      let stream;
+      try {
+        res.writeHead(200, {
+          'Content-Type': 'application/gzip',
+          'Content-Disposition': `attachment; filename="${safeName}"`,
+          'Content-Length': String(stat.size),
+          'Cache-Control': 'private, no-store, no-cache, must-revalidate',
+          Pragma: 'no-cache',
+          'X-Content-Type-Options': 'nosniff'
+        });
+        stream = fs.createReadStream(null, { fd, autoClose: true });
+      } catch (err) {
+        try {
+          fs.closeSync(fd);
+        } catch {}
+        throw err;
+      }
       stream.on('error', () => {
-        if (!res.writableEnded) res.end();
+        if (res.headersSent) {
+          if (!res.destroyed) res.destroy();
+        } else if (!res.writableEnded) {
+          res.end();
+        }
+      });
+      res.on('close', () => {
+        if (!stream.destroyed) stream.destroy();
       });
       stream.pipe(res);
     }

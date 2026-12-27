@@ -17,6 +17,7 @@ const session = require('./auth/session');
 const rateLimit = require('./auth/rate-limit');
 const trustBoundary = require('./auth/trust-boundary');
 const { createIpAclManager } = require('./auth/ip-acl');
+const { createOriginVerifyManager, MIN_ORIGIN_SECRET_LENGTH } = require('./auth/origin-verify');
 const setupGate = require('./auth/setup-gate');
 const internalToken = require('./auth/internal-token');
 
@@ -114,7 +115,19 @@ function createApp(deps = {}) {
     trustedProxies: runtimeConfig.trustedProxies,
     clientIpHeader: runtimeConfig.clientIpHeader
   });
+  session.setCookieSameSite(runtimeConfig.cookieSameSite);
   const ipAclManager = deps.ipAclManager || createIpAclManager(runtimeConfig.ipAcl);
+  const originVerifyManager = deps.originVerifyManager || createOriginVerifyManager(runtimeConfig.originVerify);
+  if (runtimeConfig.originVerify && runtimeConfig.originVerify.enabled && !runtimeConfig.originVerify.secret) {
+    console.error('[origin-verify] 已启用回源校验但未配置密钥 (ORIGIN_VERIFY_SECRET)，非回环请求将按 fail-closed 拒绝');
+  } else if (
+    runtimeConfig.originVerify &&
+    runtimeConfig.originVerify.enabled &&
+    runtimeConfig.originVerify.secret &&
+    runtimeConfig.originVerify.secret.length < MIN_ORIGIN_SECRET_LENGTH
+  ) {
+    console.warn(`[origin-verify] 已启用回源校验但密钥长度不足 ${MIN_ORIGIN_SECRET_LENGTH} 位 (ORIGIN_VERIFY_SECRET)，建议尽快更换为更强的随机密钥`);
+  }
   const wsTracker = deps.wsTracker || createWsTracker();
 
   if (!getConfigState().locked && runtimeConfig.authTokenSource !== 'env' && persisted.authToken !== undefined) {
@@ -171,6 +184,7 @@ function createApp(deps = {}) {
     dshProxy,
     vncProxy,
     ipAclManager,
+    originVerifyManager,
     wsTracker,
     getConfigState,
     getWatchdogStatusSafe,
@@ -201,6 +215,20 @@ function createApp(deps = {}) {
         `[ip-acl] 拒绝 HTTP 访问: clientIp=${aclVerdict.clientIp} directIp=${aclVerdict.diagnostics.directIp} reason=${aclVerdict.reason} ${req.method} ${pathname}`
       );
       return sendError(res, req, new AppError('IP_ACCESS_DENIED', {}, 403));
+    }
+
+    // 0.5. Origin Verify gate (CDN/WAF shared-secret header verification)
+    const ovVerdict = originVerifyManager.evaluateRequest(req, {
+      isDirectLoopback: aclVerdict.diagnostics.isDirectLoopback
+    });
+    const isOvDirectLoopbackExempt =
+      ovVerdict.isDirectLoopback &&
+      (pathname === '/healthz' || pathname.startsWith('/__internal/desktop/'));
+    if (!ovVerdict.allowed && !isOvDirectLoopbackExempt) {
+      console.warn(
+        `[origin-verify] 拒绝 HTTP 访问: clientIp=${aclVerdict.clientIp} directIp=${aclVerdict.diagnostics.directIp} reason=${ovVerdict.reason} ${req.method} ${pathname}`
+      );
+      return sendError(res, req, new AppError('ORIGIN_VERIFY_FAILED', {}, 403));
     }
 
     // 1. Unauthenticated static UI assets, prefs, favicon, and /healthz (always available, including locked mode)
@@ -358,6 +386,7 @@ function createApp(deps = {}) {
     dshProxy,
     vncProxy,
     ipAclManager,
+    originVerifyManager,
     wsTracker
   });
 
@@ -370,19 +399,23 @@ function createApp(deps = {}) {
   const snapshotTimeoutMs = Number(envSource.DSH_SNAPSHOT_TIMEOUT_MS) > 0
     ? Number(envSource.DSH_SNAPSHOT_TIMEOUT_MS)
     : 30 * 60 * 1000;
-  server.headersTimeout = 20000;
-  server.keepAliveTimeout = 15000;
+  const keepAliveMs = Number(runtimeConfig.httpKeepAliveTimeoutMs) || 65000;
+  server.keepAliveTimeout = keepAliveMs;
+  server.headersTimeout = Math.max(70000, keepAliveMs + 5000);
   server.requestTimeout = Math.max(600000, snapshotTimeoutMs + 60000);
   server.connectionsCheckingInterval = 5000;
   server.on('connection', (socket) => {
     try {
-      socket.setTimeout(20000, () => {
+      const onFirstByteTimeout = () => {
         try {
           socket.destroy();
         } catch {}
-      });
+      };
+      socket.setTimeout(20000);
+      socket.once('timeout', onFirstByteTimeout);
       socket.once('data', () => {
         try {
+          socket.removeListener('timeout', onFirstByteTimeout);
           socket.setTimeout(0);
         } catch {}
       });
@@ -519,6 +552,7 @@ function createApp(deps = {}) {
     capabilities,
     services,
     ipAclManager,
+    originVerifyManager,
     wsTracker,
     handleHttpRequest,
     handleUpgrade,
