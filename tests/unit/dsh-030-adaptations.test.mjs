@@ -553,8 +553,8 @@ try {
           autoHealEnabled: true,
           maxAutoHealPerBoot: 5,
           getStatus: () => ({ ready: true, running: true }),
-          getCurrentVersion: () => '0.4.0-rc.1',
-          fetchAvailableVersions: async () => ({ ok: true, current: '0.4.0-rc.1', versions: ['0.4.0-rc.1', '0.4.0-alpha.3', '0.4.0-alpha.2', '0.4.0-alpha.1', '0.3.0-rc.5', '0.3.0-rc.4', '0.3.0-rc.3', '0.3.0-rc.2', '0.3.0-rc.1', '0.2.3-alpha.4'] }),
+          getCurrentVersion: () => '0.4.1-alpha.1',
+          fetchAvailableVersions: async () => ({ ok: true, current: '0.4.1-alpha.1', versions: ['0.4.1-alpha.1', '0.4.0-rc.2', '0.4.0-rc.1', '0.4.0-alpha.3', '0.4.0-alpha.2', '0.4.0-alpha.1', '0.3.0-rc.5', '0.3.0-rc.4', '0.3.0-rc.3', '0.3.0-rc.2', '0.3.0-rc.1', '0.2.3-alpha.4'] }),
           setAutoHeal: () => {},
           stop: async () => {}
         },
@@ -572,7 +572,9 @@ try {
         headers: { Authorization: `Bearer ${authToken}` }
       })).json();
       assert.equal(dv.compatibility?.schema, 3);
-      assert.equal(dv.compatibility?.recommendedDsh, '0.4.0-rc.1');
+      assert.equal(dv.compatibility?.recommendedDsh, '0.4.1-alpha.1');
+      assert.equal(dv.versionEvaluations?.['0.4.1-alpha.1']?.kind, 'adapted');
+      assert.equal(dv.versionEvaluations?.['0.4.0-rc.2']?.kind, 'adapted');
       assert.equal(dv.versionEvaluations?.['0.4.0-rc.1']?.kind, 'adapted');
       assert.equal(dv.versionEvaluations?.['0.4.0-alpha.3']?.kind, 'adapted');
       assert.equal(dv.versionEvaluations?.['0.4.0-alpha.2']?.kind, 'adapted');

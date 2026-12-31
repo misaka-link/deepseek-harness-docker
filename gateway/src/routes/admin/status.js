@@ -16,7 +16,7 @@ const routes = [
   {
     method: 'GET',
     path: '/api/status',
-    handler({ req, res, runtimeConfig, capabilities, versionService, dshManager, desktopManager, ipAclManager, originVerifyManager, wsTracker }) {
+    handler({ req, res, runtimeConfig, capabilities, versionService, dshManager, desktopManager, ipAclManager, originVerifyManager, wsTracker, getWatchdogStatusSafe }) {
       const npmRegistry =
         (dshManager && typeof dshManager.getNpmRegistry === 'function' ? dshManager.getNpmRegistry() : '') ||
         runtimeConfig.npmRegistry ||
@@ -43,6 +43,10 @@ const routes = [
           versionSources: versionDesc.sources
         },
         dsh: dshManager.getStatus(),
+        watchdog: typeof getWatchdogStatusSafe === 'function'
+          ? getWatchdogStatusSafe()
+          : { enabled: false, running: false },
+        watchdogConfig: runtimeConfig.watchdog || null,
         desktop: desktopManager.getStatus(),
         paths: {
           admin: runtimeConfig.adminPath,

@@ -7,14 +7,14 @@
 Turnkey containerized suite for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)<br>
 Unified Secure Gateway · Native-styled Web Admin Console · Container Virtual Desktop · Config Snapshots — up with a single command.
 
-[![Suite](https://img.shields.io/badge/Suite-v1.0.8-111827?style=flat-square)](../CHANGELOG.md)
+[![Suite](https://img.shields.io/badge/Suite-v1.0.9-111827?style=flat-square)](../CHANGELOG.md)
 [![DSH Engine](https://img.shields.io/badge/DSH_Engine-%E2%89%A5_0.2.3--alpha.2-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases)
 [![Node.js](https://img.shields.io/badge/Node.js-24.22.3-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Debian](https://img.shields.io/badge/Debian-13_Trixie-A81D33?style=flat-square&logo=debian&logoColor=white)](https://www.debian.org/)
 [![Arch](https://img.shields.io/badge/Arch-amd64_%C2%B7_arm64_(mini)-6B7280?style=flat-square)](#variants)
 [![GHCR](https://img.shields.io/badge/GHCR-deepseek--harness--docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://github.com/misaka-link/deepseek-harness-docker/pkgs/container/deepseek-harness-docker)
 
-Suite Version `1.0.8` ｜ Compatible with official DSH Core `>= 0.2.3-alpha.2` (bundled `0.4.0-rc.1`)
+Suite Version `1.0.9` ｜ Compatible with official DSH Core `>= 0.2.3-alpha.2` (bundled `0.4.1-alpha.1`)
 
 **[Image Variants](#variants)** · **[Quick Start](#quick-start)** · **[Screenshots](#screenshots)** · **[Environment Variables](#env-vars)** · **[Advanced Deployment](#advanced)** · **[Changelog](#changelog)**
 
@@ -56,14 +56,14 @@ All four variants share the exact same DSH core, secure gateway, snapshot engine
 | **DSH Core · Gateway · Snapshots · 8-Lang Console** | ✅ | ✅ | ✅ | ✅ |
 | **Chromium + noVNC Desktop** | ✅ | ✅ | ✅ | — |
 | **GitHub CLI (`gh`)** | ✅ | ✅ | ✅ | — |
-| **Preinstalled Plugin Store** (`dshmarket` + Thinking Effort) | — | ✅ | ✅ | — |
+| **Preinstalled Plugin Store** (`dshmarket`) | — | ✅ | ✅ | — |
 | **C/C++ Toolchain** (`gcc` / `g++` / `make`) | — | — | ✅ | — |
 | **Official Golang SDK** | — | — | ✅ | — |
 | **Architectures** | `amd64` | `amd64` | `amd64` | `amd64` + `arm64` |
 
 > **How to choose**: Pick `:latest` for daily workloads; `:latest-market` for preinstalled community plugin store; `:latest-full` for compiling native C/C++ addons or Go projects; `:latest-mini` for Raspberry Pi, Apple Silicon, or low-memory VPS hosts.
 
-- **Market / Full preinstalled plugins**: `dshmarket` and `@hytime/dsh-thinking-effort` are registered with standard npm semver ranges and can be updated online via `dshmarket` or DSH's built-in plugin manager, persisting across container restarts.
+- **Market / Full preinstalled plugins**: Only `dshmarket` is preinstalled (registered with standard npm semver ranges and updatable online via `dshmarket` or DSH's built-in plugin manager, persisting across restarts); other community plugins can be installed on demand from the store.
 - **Mini pruning scope**: Physically removes Chromium / noVNC desktop stack, Golang, and `gh` (`/vnc` returns 404, desktop APIs return 403, and the admin console hides desktop entries automatically); the client sidebar browser remains intact.
 
 <details>
@@ -75,10 +75,10 @@ Registry: `ghcr.io/misaka-link/deepseek-harness-docker`. Every release publishes
 
 | Variant | Floating Tag | Suite Version Pinned | Bundled DSH Pinned | Aliases | Architectures |
 |---|---|---|---|---|---|
-| Standard | `:latest` | `:1.0.8` · `:v1.0.8` | `:0.4.0-rc.1` · `:dsh-0.4.0-rc.1` | `:standard` · `:latest-standard` | `linux/amd64` |
-| Market | `:latest-market` | `:1.0.8-market` · `:v1.0.8-market` | `:0.4.0-rc.1-market` · `:dsh-0.4.0-rc.1-market` | `:market` | `linux/amd64` |
-| Full | `:latest-full` | `:1.0.8-full` · `:v1.0.8-full` | `:0.4.0-rc.1-full` · `:dsh-0.4.0-rc.1-full` | `:full` | `linux/amd64` |
-| Mini | `:latest-mini` | `:1.0.8-mini` · `:v1.0.8-mini` | `:0.4.0-rc.1-mini` · `:dsh-0.4.0-rc.1-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
+| Standard | `:latest` | `:1.0.9` · `:v1.0.9` | `:0.4.1-alpha.1` · `:dsh-0.4.1-alpha.1` | `:standard` · `:latest-standard` | `linux/amd64` |
+| Market | `:latest-market` | `:1.0.9-market` · `:v1.0.9-market` | `:0.4.1-alpha.1-market` · `:dsh-0.4.1-alpha.1-market` | `:market` | `linux/amd64` |
+| Full | `:latest-full` | `:1.0.9-full` · `:v1.0.9-full` | `:0.4.1-alpha.1-full` · `:dsh-0.4.1-alpha.1-full` | `:full` | `linux/amd64` |
+| Mini | `:latest-mini` | `:1.0.9-mini` · `:v1.0.9-mini` | `:0.4.1-alpha.1-mini` · `:dsh-0.4.1-alpha.1-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
 
 Base images: Standard / Market / Mini use `node:24.22.3-trixie-slim`; Full uses `node:24.22.3-trixie`.
 
@@ -111,10 +111,10 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest
 ```
 
-<sub>Pin version: `:1.0.8` or `:0.4.0-rc.1`</sub>
+<sub>Pin version: `:1.0.9` or `:0.4.1-alpha.1`</sub>
 
 <details>
-<summary><b>Market</b> (<code>:latest-market</code>) · Preinstalled <code>dshmarket</code> &amp; Thinking Effort plugin</summary>
+<summary><b>Market</b> (<code>:latest-market</code>) · Preinstalled <code>dshmarket</code> plugin store</summary>
 
 ```bash
 docker run -d \
@@ -130,12 +130,12 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-market
 ```
 
-<sub>Pin version: `:1.0.8-market` or `:0.4.0-rc.1-market`</sub>
+<sub>Pin version: `:1.0.9-market` or `:0.4.1-alpha.1-market`</sub>
 
 </details>
 
 <details>
-<summary><b>Full</b> (<code>:latest-full</code>) · C/C++ toolchain + Golang SDK + preinstalled plugins</summary>
+<summary><b>Full</b> (<code>:latest-full</code>) · C/C++ toolchain + Golang SDK + preinstalled plugin store</summary>
 
 ```bash
 docker run -d \
@@ -151,7 +151,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-full
 ```
 
-<sub>Pin version: `:1.0.8-full` or `:0.4.0-rc.1-full`</sub>
+<sub>Pin version: `:1.0.9-full` or `:0.4.1-alpha.1-full`</sub>
 
 </details>
 
@@ -171,7 +171,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-mini
 ```
 
-<sub>Mini omits Chromium — **no `./data/browser` mount needed**. Pin version: `:1.0.8-mini` or `:0.4.0-rc.1-mini`</sub>
+<sub>Mini omits Chromium — **no `./data/browser` mount needed**. Pin version: `:1.0.9-mini` or `:0.4.1-alpha.1-mini`</sub>
 
 </details>
 
@@ -214,7 +214,7 @@ docker compose up -d
 
 ### Workspace & Access Verification
 
-| Access Verification & Setup Wizard | Official DSH Web Workspace (`0.4.0-rc.1`) |
+| Access Verification & Setup Wizard | Official DSH Web Workspace (`0.4.1-alpha.1`) |
 | :---: | :---: |
 | ![Access Verification](../doc/01-login-auth.png) | ![DSH Web Workspace](../doc/02-dsh-web.png) |
 | Launches `/setup` strong-passcode wizard when unconfigured, with 8 languages and dark mode | Native streaming compression passthrough; auto-upgrades to `wss://` over HTTPS |
@@ -272,6 +272,7 @@ docker compose up -d
 | `DSH_DESKTOP_WIDTH` / `HEIGHT` | `1920` / `1080` | Virtual desktop resolution (adjustable live in Admin Console) |
 | `DSH_SNAPSHOT_TIMEOUT_MS` | `1800000` | Snapshot create/verify/restore timeout in ms (default 30 min; HTTP server timeouts scale automatically) |
 | `DSH_BACKUP_THREADS` | *(auto ≤ 8)* | `pigz` parallel compression thread count (defaults to available cores capped at 8; supports `1~64`) |
+| `DSH_WATCHDOG_*` | `1` / `30000` / `12000` / `3` / `3` / `1800000` | DSH Core Watchdog probe settings (`ENABLED` / `INTERVAL_MS` / `TIMEOUT_MS` / `FAIL_THRESHOLD` / `MAX_RESTARTS` / `RESTART_WINDOW_MS`; hot-adjustable in Admin Console; explicit env vars take precedence) |
 | `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | *(empty)* | Outbound network proxy (automatically appends `127.0.0.1,localhost,::1` to `NO_PROXY` when enabled) |
 
 See [`.env.example`](../.env.example) for the full template.
@@ -345,7 +346,7 @@ DeepSeek platform OAuth only accepts `localhost` callback URLs. Built-in callbac
 
 ### ARM64 Hosts
 
-The `mini` variant (`:latest-mini` / `:1.0.8-mini`) ships a multi-arch `linux/amd64` + `linux/arm64` manifest for Apple Silicon, Raspberry Pi, RK3588, and ARM64 cloud servers:
+The `mini` variant (`:latest-mini` / `:1.0.9-mini`) ships a multi-arch `linux/amd64` + `linux/arm64` manifest for Apple Silicon, Raspberry Pi, RK3588, and ARM64 cloud servers:
 
 ```bash
 docker image inspect ghcr.io/misaka-link/deepseek-harness-docker:latest-mini -f '{{.Architecture}}'
@@ -360,6 +361,12 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 
 ## Changelog (Latest 3 Releases)
 
+### v1.0.9
+
+- **Upgrade built-in DSH core to `@deepseek-ai/dsh@0.4.1-alpha.1` (also adapting `0.4.0-rc.2`)**: Synced supply-chain SHA-512 hash, helper fallback version, and `compatibilityV3` (`<=0.4.1-alpha.1`, adding both `0.4.1-alpha.1` and `0.4.0-rc.2`), and added Cordis `0.4.1` `fiber.isLive` guards in `dsh-browser-desktop`; upstream `0.4.1-alpha.1` defaults to Agent mode (`ptc`), with Chat and Traditional modes toggleable in Advanced Settings.
+- **Remove preinstalled `@hytime/dsh-thinking-effort` from Market / Full images (#27)**: Only `dshmarket@latest` remains preinstalled so users can install community plugins on demand; upgrading volumes automatically prune dangling legacy symlinks while preserving user-installed copies.
+- **Optimize DSH Core Watchdog defaults & add hot-apply configurability (#28)**: Raised default probe interval to `30s` and probe timeout to `12s` (keeping 3-failure restart and 3-restarts/30-min circuit breaker), ignored in-flight probe failures during intentional stop/restart, added 8-language Admin UI controls (live hot-apply, reset defaults, one-click circuit-breaker resume), and forwarded `DSH_WATCHDOG_*` across all Compose files and `.env.example`.
+
 ### v1.0.8
 
 - **Upgrade built-in DSH core to `@deepseek-ai/dsh@0.4.0-rc.1`**: Synced supply-chain SHA-512 hash and helper fallback version; updated `compatibilityV3` to `<=0.4.0-rc.1` covering `0.4.0-rc.1` / `0.4.0-alpha.3` / `0.4.0-alpha.2` / `0.3.0-rc.5`; upstream adds built-in SQLite FTS5 session full-text search indexing and Cordis 4.3 / Schemastery 3.21 stable.
@@ -369,11 +376,6 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 
 - **Upgrade built-in DSH core to `@deepseek-ai/dsh@0.4.0-alpha.1`**: Synced supply-chain SHA-512 hash and helper fallback version; introduced `compatibilityV3` (`>=0.5.0-0` ceiling) while freezing `compatibilityV2` for `v1.0.4~v1.0.6` containers; adapted stale-bundle cleanup, non-Web host bundle guard, and `landlock-run` / `libvips` native runtime preservation (note: upstream `0.4.0-alpha.1` upgrades `workspace`/`schedule` to v3 one-way; restore from a snapshot if downgrading to `0.3.x`).
 - **Unified real client IP engine & hot-apply IP allowlist/denylist**: Added `TRUSTED_PROXIES` CIDR verification, `CLIENT_IP_HEADER` presets, live connection diagnostics, and hot-apply IP ACL (`IP_ACL_MODE` / `IP_ALLOWLIST` / `IP_DENYLIST` / `IP_ALLOWLIST_EMERGENCY`) with IPv4/IPv6 CIDR, self-lockout precheck, 60s confirm-or-rollback guard, and live WebSocket kick; fixed untrusted proxy header spoofing and Bearer/Header auth rate-limit coverage.
-
-### v1.0.6
-
-- **Upgrade built-in DSH core to `@deepseek-ai/dsh@0.3.0-rc.4`**: Synced supply-chain SHA-512 integrity hash, builtin helper fallback version, and `compatibilityV2` range (updated to `<=0.3.0-rc.4`, adding both `0.3.0-rc.3` and `0.3.0-rc.4` to `adaptedVersions`), including upstream Bash tool support for running commands when `description` is omitted.
-- **Upstream Chat preset tool scope note (`0.3.0-rc.3+`)**: The built-in `chat` preset now exposes only `web_search` and `web_fetch` without working-directory context; use `Standard` mode for container browser desktop tools (`browser_*`).
 
 Full release history is maintained in [CHANGELOG.md](../CHANGELOG.md); `0.x` historical releases are archived on the `low` branch.
 

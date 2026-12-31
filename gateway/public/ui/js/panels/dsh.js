@@ -9,7 +9,7 @@ import { openSseStream, consumeSseStream } from '../lib/sse.js';
 import { compareSemver } from '../lib/semver.js';
 import { formatBytes, formatDateTime, formatElapsed, formatTime } from '../lib/format.js';
 import { createNotice, createStateDot, createTag, spinnerGlyph } from '../components/pill.js';
-import { button, actions as actionGroup, pageHeader, section, settingRow, selectInput, switchInput, statStrip, metaLine, emptyState, formFooter } from '../components/ui.js';
+import { button, actions as actionGroup, pageHeader, section, settingRow, textInput, selectInput, switchInput, statStrip, metaLine, emptyState, formFooter } from '../components/ui.js';
 import { askConfirm, openModal } from '../components/modal.js';
 import { showToast } from '../components/toast.js';
 import { openSwitchConfirmModal } from '../modals/switch-confirm.js';
@@ -481,6 +481,317 @@ function liveLogState(liveLogsData) {
       : { state: 'ongoing', text: t('dsh', 'statusStarting') };
   }
   return { state: 'idle', text: t('dsh', 'statusStopped') };
+}
+
+function watchdogDot(wd) {
+  if (!wd || wd.enabled === false) return { state: 'idle', text: t('dsh', 'watchdogStatusDisabled') };
+  if (wd.suspended) return { state: 'error', text: t('dsh', 'watchdogStatusSuspended') };
+  if (wd.recovering) return { state: 'ongoing', text: t('dsh', 'watchdogStatusRecovering') };
+  if (wd.paused) return { state: 'idle', text: t('dsh', 'watchdogStatusPaused') };
+  if (wd.running) return { state: 'done', text: t('dsh', 'watchdogStatusRunning') };
+  return { state: 'idle', text: t('dsh', 'watchdogStatusDisabled') };
+}
+
+function buildWatchdogMetaNode(status) {
+  const wd = status?.watchdog || null;
+  const wdCfg = status?.watchdogConfig || wd || {};
+  const latencyText = wd && wd.lastProbeLatencyMs != null
+    ? t('dsh', 'watchdogMetaLatency', { ms: Math.max(0, Math.round(Number(wd.lastProbeLatencyMs) || 0)) })
+    : t('dsh', 'watchdogMetaNoProbe');
+  const failThreshold = Number(wdCfg.failThreshold ?? wd?.failThreshold) || 3;
+  const maxRestarts = Number(wdCfg.maxRestarts ?? wd?.maxRestarts) || 3;
+  return metaLine(
+    createStateDot(watchdogDot(wd)),
+    latencyText,
+    t('dsh', 'watchdogMetaFailures', { count: Number(wd?.consecutiveFailures) || 0, threshold: failThreshold }),
+    t('dsh', 'watchdogMetaRestarts', { count: Number(wd?.restartCountInWindow) || 0, max: maxRestarts })
+  );
+}
+
+function envLockLabel(labelText, locked) {
+  if (!locked) return labelText;
+  return h(
+    'span',
+    { className: 'tag-row', style: { alignItems: 'center' } },
+    h('span', null, labelText),
+    createTag({ tone: 'outline', text: t('settings', 'envLockedTag') })
+  );
+}
+
+function fmtUnit(ms, divisor) {
+  const v = Number(ms) / divisor;
+  if (!Number.isFinite(v)) return '';
+  return String(Number(v.toFixed(2)));
+}
+
+function renderWatchdogSection(ctx) {
+  const { status } = ctx.state;
+  const wd = status?.watchdog || null;
+  const wdCfg = status?.watchdogConfig || wd || {
+    enabled: true,
+    intervalMs: 30000,
+    probeTimeoutMs: 12000,
+    failThreshold: 3,
+    maxRestarts: 3,
+    restartWindowMs: 1800000
+  };
+  const cfgSrc = status?.configSource || {};
+
+  const enabledLocked = cfgSrc.watchdogEnabled === 'env';
+  const timeoutLocked = cfgSrc.watchdogProbeTimeoutMs === 'env';
+  const intervalLocked = cfgSrc.watchdogIntervalMs === 'env';
+  const failLocked = cfgSrc.watchdogFailThreshold === 'env';
+  const maxRestartsLocked = cfgSrc.watchdogMaxRestarts === 'env';
+  const windowLocked = cfgSrc.watchdogRestartWindowMs === 'env';
+  const allLocked = enabledLocked && timeoutLocked && intervalLocked && failLocked && maxRestartsLocked && windowLocked;
+
+  const enabledCb = switchInput({
+    id: 'cfgWatchdogEnabled',
+    checked: wdCfg.enabled !== false,
+    disabled: enabledLocked,
+    ariaLabel: t('dsh', 'watchdogEnabledLabel')
+  });
+
+  const timeoutInput = textInput({
+    type: 'number',
+    id: 'cfgWatchdogTimeoutSec',
+    min: 1,
+    max: 120,
+    step: 'any',
+    disabled: timeoutLocked,
+    value: fmtUnit(wdCfg.probeTimeoutMs ?? 12000, 1000)
+  });
+
+  const intervalInput = textInput({
+    type: 'number',
+    id: 'cfgWatchdogIntervalSec',
+    min: 2,
+    max: 3600,
+    step: 'any',
+    disabled: intervalLocked,
+    value: fmtUnit(wdCfg.intervalMs ?? 30000, 1000)
+  });
+
+  const failInput = textInput({
+    type: 'number',
+    id: 'cfgWatchdogFailThreshold',
+    min: 1,
+    max: 100,
+    step: 1,
+    disabled: failLocked,
+    value: String(Number(wdCfg.failThreshold) || 3)
+  });
+
+  const maxRestartsInput = textInput({
+    type: 'number',
+    id: 'cfgWatchdogMaxRestarts',
+    min: 1,
+    max: 100,
+    step: 1,
+    disabled: maxRestartsLocked,
+    value: String(Number(wdCfg.maxRestarts) || 3)
+  });
+
+  const windowInput = textInput({
+    type: 'number',
+    id: 'cfgWatchdogWindowMin',
+    min: 1,
+    max: 1440,
+    step: 'any',
+    disabled: windowLocked,
+    value: fmtUnit(wdCfg.restartWindowMs ?? 1800000, 60000)
+  });
+
+  const timeoutRow = settingRow({
+    label: envLockLabel(t('dsh', 'watchdogTimeoutLabel'), timeoutLocked),
+    htmlFor: 'cfgWatchdogTimeoutSec',
+    desc: t('dsh', 'watchdogTimeoutDesc'),
+    control: timeoutInput
+  });
+  const intervalRow = settingRow({
+    label: envLockLabel(t('dsh', 'watchdogIntervalLabel'), intervalLocked),
+    htmlFor: 'cfgWatchdogIntervalSec',
+    desc: t('dsh', 'watchdogIntervalDesc'),
+    control: intervalInput
+  });
+  const failRow = settingRow({
+    label: envLockLabel(t('dsh', 'watchdogFailThresholdLabel'), failLocked),
+    htmlFor: 'cfgWatchdogFailThreshold',
+    desc: t('dsh', 'watchdogFailThresholdDesc'),
+    control: failInput
+  });
+  const maxRestartsRow = settingRow({
+    label: envLockLabel(t('dsh', 'watchdogMaxRestartsLabel'), maxRestartsLocked),
+    htmlFor: 'cfgWatchdogMaxRestarts',
+    desc: t('dsh', 'watchdogMaxRestartsDesc'),
+    control: maxRestartsInput
+  });
+  const windowRow = settingRow({
+    label: envLockLabel(t('dsh', 'watchdogWindowLabel'), windowLocked),
+    htmlFor: 'cfgWatchdogWindowMin',
+    desc: t('dsh', 'watchdogWindowDesc'),
+    control: windowInput
+  });
+
+  const syncWatchdogVisibility = () => {
+    const show = Boolean(enabledCb.checked);
+    timeoutRow.hidden = !show;
+    intervalRow.hidden = !show;
+    failRow.hidden = !show;
+    maxRestartsRow.hidden = !show;
+    windowRow.hidden = !show;
+  };
+  enabledCb.addEventListener('change', syncWatchdogVisibility);
+  syncWatchdogVisibility();
+
+  const applyBtn = button({
+    variant: 'primary',
+    size: 'sm',
+    label: t('dsh', 'watchdogApplyBtn'),
+    disabled: allLocked,
+    onClick: async () => {
+      const timeoutSec = Number(timeoutInput.value);
+      const intervalSec = Number(intervalInput.value);
+      const failVal = Number(failInput.value);
+      const maxRestartsVal = Number(maxRestartsInput.value);
+      const windowMin = Number(windowInput.value);
+
+      const probeTimeoutMs = Math.round(timeoutSec * 1000);
+      const intervalMs = Math.round(intervalSec * 1000);
+      const restartWindowMs = Math.round(windowMin * 60000);
+
+      if (!timeoutLocked && (!Number.isFinite(timeoutSec) || probeTimeoutMs < 500 || probeTimeoutMs > 120000)) {
+        showToast(t('dsh', 'watchdogInvalidRange', { field: t('dsh', 'watchdogTimeoutLabel'), min: 1, max: 120 }), 'error');
+        return;
+      }
+      if (!intervalLocked && (!Number.isFinite(intervalSec) || intervalMs < 2000 || intervalMs > 3600000)) {
+        showToast(t('dsh', 'watchdogInvalidRange', { field: t('dsh', 'watchdogIntervalLabel'), min: 2, max: 3600 }), 'error');
+        return;
+      }
+      if (!failLocked && (!Number.isInteger(failVal) || failVal < 1 || failVal > 100)) {
+        showToast(t('dsh', 'watchdogInvalidRange', { field: t('dsh', 'watchdogFailThresholdLabel'), min: 1, max: 100 }), 'error');
+        return;
+      }
+      if (!maxRestartsLocked && (!Number.isInteger(maxRestartsVal) || maxRestartsVal < 1 || maxRestartsVal > 100)) {
+        showToast(t('dsh', 'watchdogInvalidRange', { field: t('dsh', 'watchdogMaxRestartsLabel'), min: 1, max: 100 }), 'error');
+        return;
+      }
+      if (!windowLocked && (!Number.isFinite(windowMin) || restartWindowMs < 60000 || restartWindowMs > 86400000)) {
+        showToast(t('dsh', 'watchdogInvalidRange', { field: t('dsh', 'watchdogWindowLabel'), min: 1, max: 1440 }), 'error');
+        return;
+      }
+
+      applyBtn.disabled = true;
+      try {
+        const payload = {};
+        if (!enabledLocked) payload.enabled = Boolean(enabledCb.checked);
+        if (!timeoutLocked) payload.probeTimeoutMs = probeTimeoutMs;
+        if (!intervalLocked) payload.intervalMs = intervalMs;
+        if (!failLocked) payload.failThreshold = failVal;
+        if (!maxRestartsLocked) payload.maxRestarts = maxRestartsVal;
+        if (!windowLocked) payload.restartWindowMs = restartWindowMs;
+
+        const r = await apiJson(`${ctx.adminPath}/api/dsh/watchdog`, {
+          method: 'POST',
+          json: payload
+        });
+        if (!r.ok) {
+          showToast(r.message, { type: 'error', errorCode: r.errorCode });
+          return;
+        }
+        ctx.actions.markWatchdogClean();
+        showToast(t('dsh', 'watchdogToastSaved'), 'success');
+        await ctx.actions.refreshStatus();
+        ctx.actions.renderMain();
+      } finally {
+        applyBtn.disabled = allLocked;
+      }
+    }
+  });
+
+  const resetBtn = button({
+    size: 'sm',
+    label: t('dsh', 'watchdogResetBtn'),
+    disabled: allLocked,
+    onClick: async () => {
+      resetBtn.disabled = true;
+      try {
+        const r = await apiJson(`${ctx.adminPath}/api/dsh/watchdog`, {
+          method: 'POST',
+          json: { resetDefaults: true }
+        });
+        if (!r.ok) {
+          showToast(r.message, { type: 'error', errorCode: r.errorCode });
+          return;
+        }
+        ctx.actions.markWatchdogClean();
+        showToast(t('dsh', 'watchdogToastReset'), 'success');
+        await ctx.actions.refreshStatus();
+        ctx.actions.renderMain();
+      } finally {
+        resetBtn.disabled = allLocked;
+      }
+    }
+  });
+
+  const suspendedNotice = wd && wd.suspended
+    ? createNotice({
+      level: 'danger',
+      compact: true,
+      title: t('dsh', 'watchdogSuspendedTitle'),
+      body: t('dsh', 'watchdogSuspendedBody', {
+        minutes: Math.max(1, Math.round((Number(wdCfg.restartWindowMs) || 1800000) / 60000)),
+        max: Number(wdCfg.maxRestarts) || 3
+      }),
+      actions: actionGroup(
+        button({
+          size: 'sm',
+          variant: 'primary',
+          label: t('dsh', 'watchdogUnsuspendBtn'),
+          onClick: async () => {
+            const r = await apiJson(`${ctx.adminPath}/api/dsh/watchdog`, {
+              method: 'POST',
+              json: { unsuspend: true }
+            });
+            if (!r.ok) {
+              showToast(r.message, { type: 'error', errorCode: r.errorCode });
+              return;
+            }
+            ctx.actions.markWatchdogClean();
+            showToast(t('dsh', 'watchdogToastUnsuspended'), 'success');
+            await ctx.actions.refreshStatus();
+            ctx.actions.renderMain();
+          }
+        })
+      )
+    })
+    : null;
+
+  const metaHost = h('div', { id: 'dshWatchdogMetaHost', className: 'section-meta' }, buildWatchdogMetaNode(status));
+  const formHost = h(
+    'div',
+    { dataset: { watchdogForm: '1' } },
+    settingRow({
+      label: envLockLabel(t('dsh', 'watchdogEnabledLabel'), enabledLocked),
+      htmlFor: 'cfgWatchdogEnabled',
+      desc: t('dsh', 'watchdogEnabledDesc'),
+      control: enabledCb,
+      auto: true
+    }),
+    timeoutRow,
+    intervalRow,
+    failRow,
+    maxRestartsRow,
+    windowRow,
+    formFooter(applyBtn, resetBtn)
+  );
+
+  return section({
+    title: t('dsh', 'watchdogCardTitle'),
+    desc: t('dsh', 'watchdogCardDesc'),
+    aside: createTag({ tone: 'outline', text: t('settings', 'hotAppliesTag') }),
+    children: [metaHost, suspendedNotice, formHost]
+  });
 }
 
 export function renderDshPanel(container, ctx) {
@@ -1171,6 +1482,8 @@ export function renderDshPanel(container, ctx) {
     children: [termEl]
   });
 
+  const watchdogSection = renderWatchdogSection(ctx);
+
   clear(container);
   container.append(
     pageHeader({ title: t('dsh', 'coreCardTitle'), desc: t('dsh', 'coreCardDesc') }),
@@ -1178,6 +1491,7 @@ export function renderDshPanel(container, ctx) {
     ...(autoIsolatedBanner ? [h('div', { className: 'page-banner' }, autoIsolatedBanner)] : []),
     overview,
     serviceSection,
+    watchdogSection,
     versionSection,
     rollbackSection,
     storeSection,
@@ -1207,5 +1521,16 @@ export function patchDshLogs(container, ctx) {
   if (badgeHost && ctx.state.dshLogs) {
     clear(badgeHost);
     badgeHost.appendChild(createStateDot(liveLogState(ctx.state.dshLogs)));
+  }
+}
+
+/**
+ * Lightweight live watchdog status patch (avoids disturbing unsaved watchdog form edits).
+ */
+export function patchDshWatchdog(container, ctx) {
+  const metaHost = container.querySelector('#dshWatchdogMetaHost');
+  if (metaHost && ctx.state.status) {
+    clear(metaHost);
+    metaHost.appendChild(buildWatchdogMetaNode(ctx.state.status));
   }
 }

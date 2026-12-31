@@ -929,6 +929,7 @@ export function apply(ctx, config = {}) {
     retryTimer = setTimeout(() => {
       retryTimer = null;
       try {
+        if (ctx.fiber && (ctx.fiber.isLive === false || ctx.fiber.isDisposed === true)) return;
         if (enabledState === true) return;
         refreshAuthoritativeConfig(); // 内部会再次尝试 applyEnabledState
         if (enabledState !== true && activeConfig.enabled !== false) scheduleRegisterRetry();

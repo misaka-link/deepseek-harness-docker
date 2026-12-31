@@ -635,8 +635,7 @@ function parseMarketPackageName(line) {
 }
 
 const marketPlugins = [
-  { id: 'dshmarket', name: 'dshmarket', path: path.join(MARKET_ROOT, 'dshmarket') },
-  { id: 'dsh-thinking-effort', name: '@hytime/dsh-thinking-effort', path: path.join(MARKET_ROOT, '@hytime/dsh-thinking-effort') }
+  { id: 'dshmarket', name: 'dshmarket', path: path.join(MARKET_ROOT, 'dshmarket') }
 ];
 
 const listFile = process.env.DSH_MARKET_PLUGIN_LIST || '/app/plugins.market.list';
@@ -815,6 +814,63 @@ for (const p of marketPlugins) {
         return changed;
       });
     } catch {}
+  }
+}
+
+// 6.05 清理已移出镜像预装清单的历史社区插件悬空引用（保留用户通过 dshmarket / pnpm 独立安装的完整包）
+const RETIRED_PREINSTALLED_PLUGINS = ['@hytime/dsh-thinking-effort'];
+for (const retiredName of RETIRED_PREINSTALLED_PLUGINS) {
+  if (marketPlugins.some((item) => item.name === retiredName)) continue;
+  const retiredStub = { name: retiredName, path: path.join(MARKET_ROOT, retiredName) };
+  if (fs.existsSync(retiredStub.path)) continue;
+  const targetLnk = path.join(profileDir, 'node_modules', retiredName);
+  const hasInstalledPkg = fs.existsSync(path.join(targetLnk, 'package.json'));
+
+  try {
+    let preservedIndependent = false;
+    await writeProfile((pkg) => {
+      const existingSpec = pkg.dependencies?.[retiredName];
+      if (hasInstalledPkg && !isLegacyMarketLinkSpec(existingSpec, retiredStub)) {
+        preservedIndependent = true;
+        console.log(`[install-plugin] 保留用户独立安装的历史社区插件: ${retiredName}`);
+        return false;
+      }
+      if (!hasInstalledPkg && pathExists(targetLnk)) {
+        removeIfExists(targetLnk);
+      }
+      let changed = false;
+      if (pkg.dsh?.profile?.bundles?.includes(retiredName)) {
+        pkg.dsh.profile.bundles = pkg.dsh.profile.bundles.filter((b) => b !== retiredName);
+        changed = true;
+      }
+      if (pkg.dependencies && pkg.dependencies[retiredName]) {
+        delete pkg.dependencies[retiredName];
+        changed = true;
+      }
+      if (changed) {
+        console.log(`[install-plugin] 已清理移出预装清单的历史插件悬空引用: ${retiredName}`);
+      }
+      return changed;
+    });
+
+    if (!preservedIndependent && !hasInstalledPkg && fs.existsSync(stateFile)) {
+      const curState = readPluginState(stateFile);
+      let stateChanged = false;
+      for (const field of ['disabled', 'uninstalled', 'known']) {
+        if (Array.isArray(curState[field]) && curState[field].includes(retiredName)) {
+          curState[field] = curState[field].filter((x) => x !== retiredName);
+          stateChanged = true;
+        }
+      }
+      if (stateChanged) {
+        writePluginState(stateFile, curState);
+        pluginState.disabled = curState.disabled;
+        pluginState.uninstalled = curState.uninstalled;
+        pluginState.known = curState.known;
+      }
+    }
+  } catch (e) {
+    console.warn(`[install-plugin] 清理移出预装清单的历史插件失败 (${retiredName}):`, e.message);
   }
 }
 

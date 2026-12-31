@@ -11,41 +11,59 @@
   },
   "supply": {
     "pnpmVersion": "12.5.1",
-    "dshVersion": "0.4.0-rc.1",
-    "dshIntegrity": "sha512-Z255EeeCHrUA7b/4Wp2nR0NvlpqN/rG2Yd3Axci4/7ddnvGd/gsjLcnGjVSIEDp07eav5ZRci3g16hSOmHbJfQ==",
+    "dshVersion": "0.4.1-alpha.1",
+    "dshIntegrity": "sha512-c6jh85kfdRFh57rfBJdpLxKWWR1tFDfA9bn38osIHqSar1j2Colc2Ji+mmRg3Nn20MYweVFSdyPkhCxpZ1rUtA==",
     "marketPlugins": {
-      "dshmarket": "latest",
-      "@hytime/dsh-thinking-effort": "latest"
+      "dshmarket": "latest"
     },
-    "note": "供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件配置为 latest，每次构建拉取最新社区版本。dshVersion 0.4.0-rc.1 来源 npm dist-tag next。"
+    "note": "供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件仅保留 dshmarket@latest（每次构建拉取最新社区版本）。dshVersion 0.4.1-alpha.1 来源 npm dist-tag alpha。"
   },
   "latest": {
-    "version": "1.0.8",
-    "releaseDate": "2026-12-27",
-    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.8",
-    "changelog": "内置 DSH 核心升级至 0.4.0-rc.1（兼容矩阵同步覆盖 0.4.0-rc.1 / 0.4.0-alpha.3 / 0.4.0-alpha.2 / 0.3.0-rc.5）；全面增强网关反代、CDN 与 WAF 适配并新增多项热生效开关（回源共享密钥防绕过、/healthz 公网最小化、Cookie SameSite 策略、WS 信任 X-Forwarded-Host 及阿里云/腾讯云/自定义真实 IP 头）；补齐 65s HTTP Keep-Alive 对齐、SSE 心跳防缓冲与快照下载防缓存/防符号链接加固",
+    "version": "1.0.9",
+    "releaseDate": "2026-12-31",
+    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.9",
+    "changelog": "内置 DSH 核心升级至 0.4.1-alpha.1（同步适配 0.4.0-rc.2 与 0.4.1-alpha.1）；Market / Full 镜像移除 @hytime/dsh-thinking-effort 默认预装仅保留 dshmarket（#27）；优化 DSH 核心看门狗默认探活参数（30s 间隔 / 12s 超时）并支持管理后台热生效调参、熔断恢复与 Compose 环境变量透传（#28）",
     "changelogList": [
-      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.4.0-rc.1：同步供应链 SHA-512 哈希与内置容器助手回退版本，更新 compatibilityV3 兼容矩阵（推荐版本 0.4.0-rc.1，兼容上界 <=0.4.0-rc.1，同步收录 0.4.0-alpha.3 / 0.4.0-alpha.2 / 0.3.0-rc.5），保持 compatibilityV2 及更早矩阵冻结以保护存量容器",
-      "新增反代 / CDN / WAF 热生效网关开关与 8 语言管理后台控制：支持阿里云 Ali-CDN-Real-IP、腾讯云 EO-Connecting-IP 与自定义 WAF 单值真实 IP 头；新增 /healthz 公网最小化（HEALTHZ_PUBLIC_MINIMAL）、Cookie SameSite 策略（COOKIE_SAMESITE=strict|lax）、可信代理下 WebSocket 信任 X-Forwarded-Host（WS_TRUST_FORWARDED_HOST）及回源共享密钥防绕过校验（ORIGIN_VERIFY_ENABLED / HEADER / SECRET，含防自锁预检、60 秒确认自动回滚与活跃 WS 即时踢断）",
-      "反代 / CDN 流式传输与防缓存加固：HTTP keepAliveTimeout 默认提升至 65s（可配 HTTP_KEEP_ALIVE_TIMEOUT_MS）并修复首字节超时监听器残留；管理端 SSE 新增 20s 注释心跳，上游 text/event-stream 自动追加 X-Accel-Buffering: no 与 no-transform，HTML / 动态 API / OAuth 回调 / 快照下载补齐防缓存头与 Content-Length，快照下载改用 O_NOFOLLOW 防符号链接读取",
-      "安全边界加固：封堵经本机回环反代转发时误判直连回环及 WS 默认端口跨端口同源绕过漏洞，/healthz 鉴权纳入限流保护，修复保存系统配置日志泄露回源密钥与修改非 ACL 开关误消 60 秒回滚定时问题"
+      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.4.1-alpha.1（同步适配 0.4.0-rc.2）：更新供应链 SHA-512 哈希、内置容器助手默认回退版本与 compatibilityV3 兼容矩阵（推荐版本 0.4.1-alpha.1，兼容范围 >=0.2.3-alpha.2 <=0.4.1-alpha.1，同步收录 0.4.1-alpha.1 与 0.4.0-rc.2），并为 dsh-browser-desktop 异步回调补充 Cordis 0.4.1 fiber.isLive 生命周期守卫",
+      "移除 Market / Full 镜像默认预装的 @hytime/dsh-thinking-effort 插件（#27）：预装清单仅保留 dshmarket@latest，其余社区插件可在插件市场按需自主安装；存量数据卷升级时自动清理悬空的旧预装软链与幽灵状态，并完整保留用户已独立安装的版本",
+      "优化 DSH 核心看门狗默认参数并支持热生效可调（#28）：默认探活间隔由 15s 调整为 30s、单次探活超时由 4s 放宽至 12s（保持连续失败 3 次重启与 30 分钟最多 3 次熔断保护），并在探活超时期间忽略主动停机/版本切换引发的误计失败；新增 /admin/api/dsh/watchdog 接口、8 语言管理后台可视化配置卡片与熔断一键恢复，以及全套 docker-compose*.yml 与 .env.example 的 DSH_WATCHDOG_* 环境变量透传",
+      "上游行为变更说明（0.4.0-rc.2 / 0.4.1-alpha.1）：0.4.1-alpha.1 默认启用 Agent 模式（ptc），原有聊天模式（Chat）与传统模式（Traditional）可在 DSH 高级设置中按需开启；0.4.0-rc.2 起工作区默认文件权限调整为 0644"
     ],
     "changelogI18n": {
       "en": [
-        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.4.0-rc.1: sync supply-chain SHA-512 integrity hash and builtin helper fallback version, update compatibilityV3 (recommended 0.4.0-rc.1, range <=0.4.0-rc.1, adding 0.4.0-alpha.3 / 0.4.0-alpha.2 / 0.3.0-rc.5) while keeping legacy matrices frozen",
-        "Add hot-apply reverse-proxy / CDN / WAF gateway toggles with 8-language Admin UI: support Ali-CDN-Real-IP, EO-Connecting-IP, and custom WAF single-value client IP headers; add public minimal /healthz (HEALTHZ_PUBLIC_MINIMAL), Cookie SameSite mode (COOKIE_SAMESITE=strict|lax), opt-in trusted-proxy WebSocket X-Forwarded-Host (WS_TRUST_FORWARDED_HOST), and Origin Verify shared-secret gate (ORIGIN_VERIFY_ENABLED / HEADER / SECRET) with anti-lockout precheck, 60s confirm/rollback, and live WS kick",
-        "Harden reverse-proxy / CDN streaming & anti-caching: raise default HTTP keepAliveTimeout to 65s (HTTP_KEEP_ALIVE_TIMEOUT_MS) and remove lingering first-byte timeout listeners; add 20s SSE heartbeats, enforce X-Accel-Buffering: no on upstream event streams, override upstream Cache-Control on HTML / dynamic APIs / OAuth callbacks / snapshot downloads, and harden snapshot downloads with Content-Length and O_NOFOLLOW",
-        "Harden trust boundaries: prevent local loopback reverse proxies from inheriting direct-loopback exemptions or CSWSH localhost bypasses, enforce strict port isolation on WebSocket X-Forwarded-Host, rate-limit /healthz header auth, redact originVerify secrets in config save logs, and preserve active 60s rollback timers across non-ACL updates"
+        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.4.1-alpha.1 (also adapting 0.4.0-rc.2): sync supply-chain SHA-512 integrity hash, builtin helper fallback version, and compatibilityV3 (recommended 0.4.1-alpha.1, range <=0.4.1-alpha.1, adding both 0.4.1-alpha.1 and 0.4.0-rc.2), and add Cordis 0.4.1 fiber.isLive guards in dsh-browser-desktop async callbacks",
+        "Remove @hytime/dsh-thinking-effort from Market / Full image preinstallation (#27): keep only dshmarket@latest preinstalled so users can install community plugins on demand; upgrading volumes automatically prune dangling legacy symlinks while preserving user-installed copies",
+        "Optimize DSH Core Watchdog defaults and make parameters hot-adjustable (#28): raise default probe interval from 15s to 30s and probe timeout from 4s to 12s (keeping 3 consecutive failures and 3 restarts per 30 min circuit breaker), ignore in-flight probe failures during intentional stop/restart, add GET/POST /api/dsh/watchdog with 8-language Admin UI controls and one-click circuit-breaker resume, and forward DSH_WATCHDOG_* env vars across all docker-compose*.yml files and .env.example",
+        "Upstream behavior notes (0.4.0-rc.2 / 0.4.1-alpha.1): 0.4.1-alpha.1 defaults to Agent mode (ptc) with Chat and Traditional modes toggleable under Advanced Settings; 0.4.0-rc.2 adjusts default created file permissions to 0644"
       ]
     },
     "dshChangelogList": [
-      "新增内置 SQLite FTS5 会话全文检索索引（缓存落盘于 ~/.dsh/cache/session-search/），Cordis 4.3 与 Schemastery 3.21 正式毕业并升级内核稳定性",
-      "内置工作流与自动化任务调度能力，workspace / schedule 存储域升级至 v3 结构（注意：单向迁移，降级回 0.3.x 需配合快照还原）",
-      "增强 Linux 系统隔离与原生能力集成（引入 node-addon-system / landlock-run 与 sharp libvips 原生运行库）",
-      "官方拓展目录收敛：原实验性 dsh-experimental-ralph-bundle 及部分内部工作流包合并或退役"
+      "默认启用 Agent 模式（ptc），Chat 聊天模式与 Traditional 传统模式移至高级设置按需开启，侧边栏新增会话文本预览",
+      "升级 Cordis fiber 生命周期语义校验（异步回调需检查 fiber.isLive）并更新 DeepSeek 凭据来源与模型目录",
+      "0.4.0-rc.2 调整新建文件默认权限为 0644，修复若干会话与工具执行细节"
     ]
   },
   "history": {
+    "1.0.8": {
+      "version": "1.0.8",
+      "releaseDate": "2026-12-27",
+      "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.8",
+      "changelog": "内置 DSH 核心升级至 0.4.0-rc.1（兼容矩阵同步覆盖 0.4.0-rc.1 / 0.4.0-alpha.3 / 0.4.0-alpha.2 / 0.3.0-rc.5）；全面增强网关反代、CDN 与 WAF 适配并新增多项热生效开关（回源共享密钥防绕过、/healthz 公网最小化、Cookie SameSite 策略、WS 信任 X-Forwarded-Host 及阿里云/腾讯云/自定义真实 IP 头）；补齐 65s HTTP Keep-Alive 对齐、SSE 心跳防缓冲与快照下载防缓存/防符号链接加固",
+      "changelogList": [
+        "内置 DSH 核心升级至 @deepseek-ai/dsh@0.4.0-rc.1：同步供应链 SHA-512 哈希与内置容器助手回退版本，更新 compatibilityV3 兼容矩阵（推荐版本 0.4.0-rc.1，兼容上界 <=0.4.0-rc.1，同步收录 0.4.0-alpha.3 / 0.4.0-alpha.2 / 0.3.0-rc.5），保持 compatibilityV2 及更早矩阵冻结以保护存量容器",
+        "新增反代 / CDN / WAF 热生效网关开关与 8 语言管理后台控制：支持阿里云 Ali-CDN-Real-IP、腾讯云 EO-Connecting-IP 与自定义 WAF 单值真实 IP 头；新增 /healthz 公网最小化（HEALTHZ_PUBLIC_MINIMAL）、Cookie SameSite 策略（COOKIE_SAMESITE=strict|lax）、可信代理下 WebSocket 信任 X-Forwarded-Host（WS_TRUST_FORWARDED_HOST）及回源共享密钥防绕过校验（ORIGIN_VERIFY_ENABLED / HEADER / SECRET，含防自锁预检、60 秒确认自动回滚与活跃 WS 即时踢断）",
+        "反代 / CDN 流式传输与防缓存加固：HTTP keepAliveTimeout 默认提升至 65s（可配 HTTP_KEEP_ALIVE_TIMEOUT_MS）并修复首字节超时监听器残留；管理端 SSE 新增 20s 注释心跳，上游 text/event-stream 自动追加 X-Accel-Buffering: no 与 no-transform，HTML / 动态 API / OAuth 回调 / 快照下载补齐防缓存头与 Content-Length，快照下载改用 O_NOFOLLOW 防符号链接读取",
+        "安全边界加固：封堵经本机回环反代转发时误判直连回环及 WS 默认端口跨端口同源绕过漏洞，/healthz 鉴权纳入限流保护，修复保存系统配置日志泄露回源密钥与修改非 ACL 开关误消 60 秒回滚定时问题"
+      ],
+      "changelogI18n": {
+        "en": [
+          "Upgrade built-in DSH core to @deepseek-ai/dsh@0.4.0-rc.1: sync supply-chain SHA-512 integrity hash and builtin helper fallback version, update compatibilityV3 (recommended 0.4.0-rc.1, range <=0.4.0-rc.1, adding 0.4.0-alpha.3 / 0.4.0-alpha.2 / 0.3.0-rc.5) while keeping legacy matrices frozen",
+          "Add hot-apply reverse-proxy / CDN / WAF gateway toggles with 8-language Admin UI: support Ali-CDN-Real-IP, EO-Connecting-IP, and custom WAF single-value client IP headers; add public minimal /healthz (HEALTHZ_PUBLIC_MINIMAL), Cookie SameSite mode (COOKIE_SAMESITE=strict|lax), opt-in trusted-proxy WebSocket X-Forwarded-Host (WS_TRUST_FORWARDED_HOST), and Origin Verify shared-secret gate (ORIGIN_VERIFY_ENABLED / HEADER / SECRET) with anti-lockout precheck, 60s confirm/rollback, and live WS kick",
+          "Harden reverse-proxy / CDN streaming & anti-caching: raise default HTTP keepAliveTimeout to 65s (HTTP_KEEP_ALIVE_TIMEOUT_MS) and remove lingering first-byte timeout listeners; add 20s SSE heartbeats, enforce X-Accel-Buffering: no on upstream event streams, override upstream Cache-Control on HTML / dynamic APIs / OAuth callbacks / snapshot downloads, and harden snapshot downloads with Content-Length and O_NOFOLLOW",
+          "Harden trust boundaries: prevent local loopback reverse proxies from inheriting direct-loopback exemptions or CSWSH localhost bypasses, enforce strict port isolation on WebSocket X-Forwarded-Host, rate-limit /healthz header auth, redact originVerify secrets in config save logs, and preserve active 60s rollback timers across non-ACL updates"
+        ]
+      }
+    },
     "1.0.7": {
       "version": "1.0.7",
       "releaseDate": "2026-12-24",
@@ -376,9 +394,11 @@
   "compatibilityV3": {
     "schema": 3,
     "minDsh": "0.2.3-alpha.2",
-    "recommendedDsh": "0.4.0-rc.1",
-    "supportedDshRange": ">=0.2.3-alpha.2 <=0.4.0-rc.1",
+    "recommendedDsh": "0.4.1-alpha.1",
+    "supportedDshRange": ">=0.2.3-alpha.2 <=0.4.1-alpha.1",
     "adaptedVersions": [
+      "0.4.1-alpha.1",
+      "0.4.0-rc.2",
       "0.4.0-rc.1",
       "0.4.0-alpha.3",
       "0.4.0-alpha.2",

@@ -4,6 +4,20 @@
 
 ---
 
+## [v1.0.9] - 2026-12-31
+
+### 新增特性与优化
+- **内置 DSH 核心升级至 `@deepseek-ai/dsh@0.4.1-alpha.1` 并同步适配 `0.4.0-rc.2`**：更新供应链 SHA-512 完整性哈希与内置容器助手默认回退版本，`compatibilityV3` 兼容矩阵更新为推荐 `0.4.1-alpha.1`、范围 `>=0.2.3-alpha.2 <=0.4.1-alpha.1`（同步收录 `0.4.1-alpha.1` 与 `0.4.0-rc.2`），保持 `compatibilityV2` 及更早兼容矩阵冻结；为内置 `dsh-browser-desktop` 插件异步回调补充 Cordis `0.4.1` `fiber.isLive` 生命周期守卫，避免组件卸载后触发 `FiberError('NOT_LIVE')`。
+- **优化 DSH 核心看门狗默认探活策略并支持热生效调参（#28）**：
+  - 将默认探活间隔由 `15s` 调整为 `30s`、单次探活超时由 `4s` 放宽至 `12s`（保留连续失败 `3` 次重启与 `30` 分钟最多 `3` 次的熔断保护），降低高负载或长耗时子 Agent 会话期间的误判重启；
+  - 新增探活在途生命周期检查：当探活超时期间 DSH 已进入手动停机、停止中或版本切换状态时不再误计连续失败；
+  - 新增持久化配置项 `gateway.config.json#watchdog` 与热生效管理接口 `GET/POST /admin/api/dsh/watchdog`（支持 `resetDefaults` 恢复默认与 `unsuspend` 一键解除熔断），在管理后台「DSH 核心」面板提供 8 语言实时状态条与可视化调参表单（受环境变量锁定项显示锁定徽标）；
+  - 全套 `docker-compose.yml` / `docker-compose.market.yml` / `docker-compose.full.yml` / `docker-compose.mini.yml` 与 `.env.example` 显式透传并注释 `DSH_WATCHDOG_ENABLED` / `INTERVAL_MS` / `TIMEOUT_MS` / `FAIL_THRESHOLD` / `MAX_RESTARTS` / `RESTART_WINDOW_MS`（`env > 持久化 > 默认值`）。
+
+### 行为变更说明
+- **移除 Market / Full 镜像默认预装的 `@hytime/dsh-thinking-effort` 插件（#27）**：`plugins.market.list` 与镜像预装仅保留 `dshmarket@latest`，其余社区插件由用户在插件市场按需自主安装；从旧版升级的存量数据卷在启动时会自动清理悬空的旧预装软链与幽灵状态，同时完整保留用户已通过插件市场独立安装的版本。
+- **上游 DSH `0.4.0-rc.2` / `0.4.1-alpha.1` 行为变更提示**：`0.4.1-alpha.1` 默认启用 Agent 模式（`ptc`），原有聊天模式（Chat）与传统模式（Traditional）移至 DSH 高级设置按需开启；`0.4.0-rc.2` 起工作区新建文件默认权限调整为 `0644`。
+
 ## [v1.0.8] - 2026-12-27
 
 ### 新增特性与优化

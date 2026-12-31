@@ -10,7 +10,7 @@ import { renderSidebar } from '../components/sidebar.js';
 import { renderTopbar } from '../components/topbar.js';
 import { showToast } from '../components/toast.js';
 import { openVersionHubModal } from '../modals/version-hub.js';
-import { renderDshPanel, patchDshLogs } from '../panels/dsh.js';
+import { renderDshPanel, patchDshLogs, patchDshWatchdog } from '../panels/dsh.js';
 import { renderPluginsPanel } from '../panels/plugins.js';
 import { renderDesktopPanel, patchDesktopRuntime } from '../panels/desktop.js';
 import { renderSnapshotsPanel } from '../panels/snapshots.js';
@@ -82,7 +82,9 @@ async function bootAdmin() {
     pluginSearch: '',
     pluginCategory: 'all',
     /** Desktop form has unsaved user edits: background polls only patch runtime indicators. */
-    desktopDirty: false
+    desktopDirty: false,
+    /** Watchdog form has unsaved user edits: background polls only patch live status strip. */
+    watchdogDirty: false
   };
 
   let snapshotPollTimer = null;
@@ -124,6 +126,9 @@ async function bootAdmin() {
     markInteraction();
     if (state.activeTab === 'desktop' && e.target instanceof Element && e.target.closest('[data-desktop-form]')) {
       state.desktopDirty = true;
+    }
+    if (state.activeTab === 'dsh' && e.target instanceof Element && e.target.closest('[data-watchdog-form]')) {
+      state.watchdogDirty = true;
     }
   };
   mainSlot.addEventListener('input', onFormEdit, true);
@@ -296,6 +301,7 @@ async function bootAdmin() {
       const next = normalizeTabId(tabId, state.isMini);
       state.activeTab = next;
       state.desktopDirty = false;
+      state.watchdogDirty = false;
       try {
         const url = new URL(window.location.href);
         url.searchParams.set('tab', next);
@@ -331,12 +337,35 @@ async function bootAdmin() {
       state.desktopDirty = false;
     },
 
+    /** Called by the DSH panel after a successful watchdog config apply/reset. */
+    markWatchdogClean() {
+      state.watchdogDirty = false;
+    },
+
     async refreshStatus() {
       const r = await apiJson(`${adminPath}/api/status`);
       if (!r.ok || !r.data) return;
       const hadStatus = Boolean(state.status);
       let sig = '';
-      try { sig = JSON.stringify(r.data); } catch { sig = String(Date.now()); }
+      try {
+        const sigData = r.data.watchdog && typeof r.data.watchdog === 'object'
+          ? {
+              ...r.data,
+              watchdog: {
+                ...r.data.watchdog,
+                probeCount: 0,
+                lastProbeAt: 0,
+                lastProbeOkAt: 0,
+                lastProbeLatencyMs: null,
+                lastProbeHttpStatus: null,
+                lastFailureAt: 0
+              }
+            }
+          : r.data;
+        sig = JSON.stringify(sigData);
+      } catch {
+        sig = String(Date.now());
+      }
       const changed = sig !== lastStatusSig;
       lastStatusSig = sig;
       state.status = r.data;
@@ -367,7 +396,15 @@ async function bootAdmin() {
           renderMain(false);
         }
       } else if (tab === 'dsh') {
-        if (!hadStatus || changed || deferredRender) renderMain(false);
+        if (!hadStatus) {
+          renderMain(true);
+        } else if (state.watchdogDirty || isUserEditingForm() || recentlyInteracted()) {
+          patchDshWatchdog(mainSlot, ctx);
+        } else if (changed || deferredRender) {
+          renderMain(false);
+        } else {
+          patchDshWatchdog(mainSlot, ctx);
+        }
       } else if (deferredRender) {
         renderMain(false);
       }

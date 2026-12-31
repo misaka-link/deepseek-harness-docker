@@ -34,6 +34,14 @@ services:
       - ALL_PROXY=${ALL_PROXY:-}
       - NO_PROXY=${NO_PROXY:-localhost,127.0.0.1}
 
+      # DSH 核心健康看门狗（留空时沿用管理后台持久化配置或内置默认值：30s 间隔 / 12s 超时 / 连续 3 次失败重启；显式设置优先）
+      - DSH_WATCHDOG_ENABLED=${DSH_WATCHDOG_ENABLED:-}
+      - DSH_WATCHDOG_INTERVAL_MS=${DSH_WATCHDOG_INTERVAL_MS:-}
+      - DSH_WATCHDOG_TIMEOUT_MS=${DSH_WATCHDOG_TIMEOUT_MS:-}
+      - DSH_WATCHDOG_FAIL_THRESHOLD=${DSH_WATCHDOG_FAIL_THRESHOLD:-}
+      - DSH_WATCHDOG_MAX_RESTARTS=${DSH_WATCHDOG_MAX_RESTARTS:-}
+      - DSH_WATCHDOG_RESTART_WINDOW_MS=${DSH_WATCHDOG_RESTART_WINDOW_MS:-}
+
       # --- 以下参数均已在容器和网关内置默认值，默认注释保持简洁，按需启用：---
       # - SESSION_SECRET=${SESSION_SECRET:-}  # 自定义 Session 签名密钥 (默认自动生成并持久化至数据卷)
       # - ADMIN_PATH=/admin                  # 自定义管理面板访问路径 (默认 /admin)

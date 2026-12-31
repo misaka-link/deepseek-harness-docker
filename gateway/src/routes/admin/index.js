@@ -13,6 +13,7 @@ const versionRoutes = require('./version');
 const dshVersionsRoutes = require('./dsh-versions');
 const dshRollbackRoutes = require('./dsh-rollback');
 const dshLifecycleRoutes = require('./dsh-lifecycle');
+const watchdogRoutes = require('./watchdog');
 const desktopRoutes = require('./desktop');
 const snapshotsRoutes = require('./snapshots');
 const pluginsRoutes = require('./plugins');
@@ -26,6 +27,7 @@ const ALL_ADMIN_ROUTES = [
   ...dshVersionsRoutes,
   ...dshRollbackRoutes,
   ...dshLifecycleRoutes,
+  ...watchdogRoutes,
   ...desktopRoutes,
   ...snapshotsRoutes,
   ...pluginsRoutes,

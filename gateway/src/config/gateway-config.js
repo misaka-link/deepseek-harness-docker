@@ -256,6 +256,12 @@ function mergeSaveGatewayConfig(patch = {}, opts = {}) {
       ...patch.originVerify
     };
   }
+  if (isPlainObject(existing.watchdog) && isPlainObject(patch.watchdog)) {
+    merged.watchdog = {
+      ...existing.watchdog,
+      ...patch.watchdog
+    };
+  }
 
   try {
     writeFileAtomicSync(configFile, JSON.stringify(merged, null, 2) + '\n', { mode: 0o600 });

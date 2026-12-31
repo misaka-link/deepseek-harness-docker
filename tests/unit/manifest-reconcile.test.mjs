@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '../..');
 const SCRIPT = path.join(ROOT, 'scripts/install-plugin.mjs');
-const MARKET = ['dshmarket', '@hytime/dsh-thinking-effort'];
+const MARKET = ['dshmarket'];
 
 let pass = 0, fail = 0;
 const ok = (cond, msg) => { if (cond) { console.log('   ✔ ' + msg); pass++; } else { console.log('   ❌ ' + msg); fail++; } };
@@ -159,24 +159,27 @@ try {
     );
   }
 
-  console.log('\n=== G. 存量数据卷 link: 依赖自动迁移为 ^1.0.0 ===');
+  console.log('\n=== G. 存量数据卷 link: 依赖自动迁移为 ^1.0.0（且移除旧预装悬空依赖） ===');
   {
     const env = makeHome('legacyMigrate', {
       depsMap: {
         dshmarket: 'link:' + path.join(marketRoot, 'dshmarket'),
         '@hytime/dsh-thinking-effort': 'link:/usr/local/lib/node_modules/@hytime/dsh-thinking-effort'
       },
-      bundles: [...MARKET],
-      state: { disabled: [], uninstalled: [], known: [...MARKET] }
+      bundles: ['dshmarket', '@hytime/dsh-thinking-effort'],
+      state: { disabled: [], uninstalled: [], known: ['dshmarket', '@hytime/dsh-thinking-effort'] }
     });
     const r = runInstaller(env);
     const pkg = readPkg(env.profileDir);
+    const st = readState(env.home);
     ok(r.status === 0, '退出码 0');
     ok(pkg.dependencies.dshmarket === '^1.0.0', `dshmarket 旧 link: 已迁移为 ^1.0.0 (实际: ${pkg.dependencies.dshmarket})`);
     ok(
-      pkg.dependencies['@hytime/dsh-thinking-effort'] === '^1.0.0',
-      `@hytime/dsh-thinking-effort 旧 /usr/local link: 已迁移为 ^1.0.0 (实际: ${pkg.dependencies['@hytime/dsh-thinking-effort']})`
+      pkg.dependencies['@hytime/dsh-thinking-effort'] === undefined &&
+      !pkg.dsh.profile.bundles.includes('@hytime/dsh-thinking-effort'),
+      '@hytime/dsh-thinking-effort 旧 /usr/local link: 在移除预装后自动清理 (#27)'
     );
+    ok(!st.known.includes('@hytime/dsh-thinking-effort'), 'plugins-state.json 不再残留旧预装插件记录 (#27)');
     ok(
       fs.realpathSync(path.join(env.profileDir, 'node_modules/dshmarket')) === fs.realpathSync(path.join(marketRoot, 'dshmarket')),
       '迁移后软链正确指向 marketRoot/dshmarket'
@@ -285,7 +288,7 @@ try {
     const env = makeHome('pmInstall', {
       depsMap: {},
       bundles: [],
-      state: { disabled: [], uninstalled: ['dshmarket', '@hytime/dsh-thinking-effort'], known: ['dshmarket', '@hytime/dsh-thinking-effort'] }
+      state: { disabled: [], uninstalled: ['dshmarket'], known: ['dshmarket'] }
     });
 
     const prevDshHome = process.env.DSH_HOME;
@@ -306,28 +309,84 @@ try {
       );
 
       await pluginManager.installPlugin('dshmarket');
-      await pluginManager.installPlugin('@hytime/dsh-thinking-effort');
 
       const pkg = readPkg(env.profileDir);
       ok(pkg.dependencies.dshmarket === '^1.0.0', `installPlugin('dshmarket') 写入 ^1.0.0 (实际: ${pkg.dependencies.dshmarket})`);
       ok(!String(pkg.dependencies.dshmarket).startsWith('link:'), 'installPlugin 不再为市场插件写入 link:');
       ok(
-        pkg.dependencies['@hytime/dsh-thinking-effort'] === '^1.0.0',
-        `installPlugin('@hytime/dsh-thinking-effort') 写入 ^1.0.0 (实际: ${pkg.dependencies['@hytime/dsh-thinking-effort']})`
-      );
-      ok(
         fs.realpathSync(path.join(env.profileDir, 'node_modules/dshmarket')) === fs.realpathSync(path.join(marketRoot, 'dshmarket')),
         'installPlugin 建立 node_modules/dshmarket 软链指向 DSH_MARKET_PLUGIN_ROOT'
       );
-      ok(
-        pkg.dsh.profile.bundles.includes('dshmarket') && pkg.dsh.profile.bundles.includes('@hytime/dsh-thinking-effort'),
-        'installPlugin 恢复 bundles 启用'
-      );
+      ok(pkg.dsh.profile.bundles.includes('dshmarket'), 'installPlugin 恢复 bundles 启用');
     } finally {
       if (prevDshHome === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = prevDshHome;
       if (prevDshDir === undefined) delete process.env.DSH_DIR; else process.env.DSH_DIR = prevDshDir;
       if (prevMarketRoot === undefined) delete process.env.DSH_MARKET_PLUGIN_ROOT; else process.env.DSH_MARKET_PLUGIN_ROOT = prevMarketRoot;
     }
+  }
+
+  console.log('\n=== K. Issue #27 专项：不再预装 @hytime/dsh-thinking-effort，升级清理悬空软链并保留用户独立安装 ===');
+  {
+    // K1: 全新装配不含 @hytime/dsh-thinking-effort
+    const freshEnv = makeHome('issue27Fresh');
+    const rFresh = runInstaller(freshEnv);
+    const freshPkg = readPkg(freshEnv.profileDir);
+    ok(rFresh.status === 0, 'K1 退出码 0');
+    ok(
+      !freshPkg.dependencies['@hytime/dsh-thinking-effort'] &&
+      !freshPkg.dsh.profile.bundles.includes('@hytime/dsh-thinking-effort'),
+      'K1 全新数据卷不预装 @hytime/dsh-thinking-effort'
+    );
+
+    // K2: 存量卷残留悬空软链（从 <=v1.0.8 升级，新镜像已不含 /usr/local/lib/node_modules/@hytime/dsh-thinking-effort）
+    const danglingEnv = makeHome('issue27Dangling', {
+      depsMap: {
+        dshmarket: '^1.0.0',
+        '@hytime/dsh-thinking-effort': '^0.3.2'
+      },
+      bundles: ['dshmarket', '@hytime/dsh-thinking-effort'],
+      state: { disabled: [], uninstalled: [], known: ['dshmarket', '@hytime/dsh-thinking-effort'] }
+    });
+    const teLink = path.join(danglingEnv.profileDir, 'node_modules/@hytime/dsh-thinking-effort');
+    fs.mkdirSync(path.dirname(teLink), { recursive: true });
+    fs.symlinkSync(path.join(marketRoot, '@hytime/dsh-thinking-effort'), teLink); // target does NOT exist
+
+    const rClean = runInstaller(danglingEnv);
+    const cleanPkg = readPkg(danglingEnv.profileDir);
+    const cleanSt = readState(danglingEnv.home);
+    let teLinkExists = false;
+    try { fs.lstatSync(teLink); teLinkExists = true; } catch {}
+    ok(rClean.status === 0, 'K2 退出码 0');
+    ok(!teLinkExists, 'K2 悬空 @hytime/dsh-thinking-effort 软链已清理');
+    ok(
+      cleanPkg.dependencies['@hytime/dsh-thinking-effort'] === undefined &&
+      !cleanPkg.dsh.profile.bundles.includes('@hytime/dsh-thinking-effort'),
+      'K2 悬空依赖与 bundle 已从 package.json 移除'
+    );
+    ok(!cleanSt.known.includes('@hytime/dsh-thinking-effort'), 'K2 plugins-state.json 幽灵条目已移除');
+
+    // K3: 用户通过插件市场独立安装在 .pnpm 中的版本必须完整保留
+    const userEnv = makeHome('issue27UserInstalled', {
+      depsMap: {
+        dshmarket: '^1.0.0',
+        '@hytime/dsh-thinking-effort': '0.4.0'
+      },
+      bundles: ['dshmarket', '@hytime/dsh-thinking-effort'],
+      state: { disabled: [], uninstalled: [], known: ['dshmarket', '@hytime/dsh-thinking-effort'] }
+    });
+    const userPnpmDir = path.join(userEnv.profileDir, 'node_modules/.pnpm/@hytime+dsh-thinking-effort@0.4.0/node_modules/@hytime/dsh-thinking-effort');
+    fs.mkdirSync(userPnpmDir, { recursive: true });
+    fs.writeFileSync(path.join(userPnpmDir, 'package.json'), JSON.stringify({ name: '@hytime/dsh-thinking-effort', version: '0.4.0' }, null, 2) + '\n');
+    const userLink = path.join(userEnv.profileDir, 'node_modules/@hytime/dsh-thinking-effort');
+    fs.mkdirSync(path.dirname(userLink), { recursive: true });
+    fs.symlinkSync(userPnpmDir, userLink);
+
+    const rUser = runInstaller(userEnv);
+    const userPkg = readPkg(userEnv.profileDir);
+    ok(rUser.status === 0, 'K3 退出码 0');
+    ok(fs.realpathSync(userLink) === fs.realpathSync(userPnpmDir), 'K3 完整保留用户独立安装的 .pnpm 软链');
+    ok(userPkg.dependencies['@hytime/dsh-thinking-effort'] === '0.4.0', 'K3 完整保留用户依赖声明 0.4.0');
+    ok(userPkg.dsh.profile.bundles.includes('@hytime/dsh-thinking-effort'), 'K3 完整保留用户启用的 bundle');
   }
 } finally {
   fs.rmSync(tmpRoot, { recursive: true, force: true });

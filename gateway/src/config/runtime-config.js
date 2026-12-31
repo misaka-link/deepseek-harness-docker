@@ -10,6 +10,7 @@ const CAPABILITIES = require('../core/capabilities');
 const trustBoundary = require('../auth/trust-boundary');
 const originVerifyMod = require('../auth/origin-verify');
 const { normalizeAclMode } = require('../auth/ip-acl');
+const { resolveWatchdogConfig } = require('../dsh/watchdog');
 const {
   normalizePruneMode,
   normalizePruneExtra,
@@ -286,6 +287,27 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
   const proxyTimeoutMs = resolveProxyTimeoutMs(env);
   const httpKeepAliveTimeoutMs = resolveKeepAliveTimeoutMs(env);
 
+  const persistedWd = cfg.watchdog && typeof cfg.watchdog === 'object' ? cfg.watchdog : {};
+  const wdResolved = resolveWatchdogConfig(persistedWd, env);
+  if (wdResolved.sources.enabled === 'env') {
+    warnConfigConflict('DSH_WATCHDOG_ENABLED', wdResolved.config.enabled, persistedWd.enabled);
+  }
+  if (wdResolved.sources.intervalMs === 'env') {
+    warnConfigConflict('DSH_WATCHDOG_INTERVAL_MS', wdResolved.config.intervalMs, persistedWd.intervalMs);
+  }
+  if (wdResolved.sources.probeTimeoutMs === 'env') {
+    warnConfigConflict('DSH_WATCHDOG_TIMEOUT_MS', wdResolved.config.probeTimeoutMs, persistedWd.probeTimeoutMs);
+  }
+  if (wdResolved.sources.failThreshold === 'env') {
+    warnConfigConflict('DSH_WATCHDOG_FAIL_THRESHOLD', wdResolved.config.failThreshold, persistedWd.failThreshold);
+  }
+  if (wdResolved.sources.maxRestarts === 'env') {
+    warnConfigConflict('DSH_WATCHDOG_MAX_RESTARTS', wdResolved.config.maxRestarts, persistedWd.maxRestarts);
+  }
+  if (wdResolved.sources.restartWindowMs === 'env') {
+    warnConfigConflict('DSH_WATCHDOG_RESTART_WINDOW_MS', wdResolved.config.restartWindowMs, persistedWd.restartWindowMs);
+  }
+
   const desktopConfig = capabilities.desktop.supported ? (cfg.desktop || null) : null;
 
   return {
@@ -329,6 +351,7 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
     pruneBundlesExtra,
     npmRegistry,
     novncRevision,
+    watchdog: wdResolved.config,
     desktopConfig,
     configSource: {
       port: proxyPortSource,
@@ -350,7 +373,13 @@ function buildRuntimeConfig(persisted = {}, env = process.env, capabilities = CA
       wsTrustForwardedHost: wsTrustForwardedHostSource,
       originVerifyEnabled: originVerifyEnabledSource,
       originVerifyHeader: originVerifyHeaderSource,
-      originVerifySecret: originVerifySecretSource
+      originVerifySecret: originVerifySecretSource,
+      watchdogEnabled: wdResolved.sources.enabled,
+      watchdogIntervalMs: wdResolved.sources.intervalMs,
+      watchdogProbeTimeoutMs: wdResolved.sources.probeTimeoutMs,
+      watchdogFailThreshold: wdResolved.sources.failThreshold,
+      watchdogMaxRestarts: wdResolved.sources.maxRestarts,
+      watchdogRestartWindowMs: wdResolved.sources.restartWindowMs
     }
   };
 }

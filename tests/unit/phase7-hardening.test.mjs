@@ -84,11 +84,13 @@ try {
     assert.ok(/node_modules\/@deepseek-ai/.test(read('Dockerfile')));
   });
 
-  await check('version.json 固定供应链版本 + plugins.market.list 跟随 @latest', () => {
+  await check('version.json 固定供应链版本 + plugins.market.list 仅预装 dshmarket@latest (#27)', () => {
     const v = JSON.parse(read('version.json'));
-    assert.ok(v.supply?.dshVersion && v.supply?.pnpmVersion && v.supply?.marketPlugins?.dshmarket);
+    assert.ok(v.supply?.dshVersion && v.supply?.pnpmVersion && v.supply?.marketPlugins?.dshmarket === 'latest');
+    assert.equal(v.supply?.marketPlugins?.['@hytime/dsh-thinking-effort'], undefined);
     const lines = read('plugins.market.list').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
-    assert.ok(lines.length >= 2 && lines.every((l) => /@latest$/.test(l)));
+    assert.ok(lines.length >= 1 && lines.includes('dshmarket@latest') && lines.every((l) => /@latest$/.test(l)));
+    assert.ok(!lines.some((l) => l.includes('@hytime/dsh-thinking-effort')));
   });
 
   await check('Dockerfile：--ignore-scripts、integrity 校验、uid 1001、构建期补丁+扫描、HEALTHCHECK 跟随 PROXY_PORT', () => {
@@ -111,14 +113,23 @@ try {
     assert.ok(/smoke-test:/.test(wf) && /healthz/.test(wf));
   });
 
-  await check('compose 加固与端口/分辨率一致性', () => {
+  await check('compose 加固、端口/分辨率与看门狗环境变量透传一致性 (#28)', () => {
     for (const f of ['docker-compose.yml', 'docker-compose.market.yml', 'docker-compose.full.yml']) {
       const c = read(f);
       assert.ok(/no-new-privileges:true/.test(c) && /cap_drop:\s*\n\s*- ALL/.test(c) && /cap_add:/.test(c));
       assert.ok(/user: "1001:1001"/.test(c) && /DSH_DESKTOP_WIDTH=1920/.test(c));
       assert.ok(/\$\{PROXY_PORT:-3080\}:\$\{PROXY_PORT:-3080\}/.test(c));
     }
-    assert.ok(/DSH_DESKTOP_WIDTH=1920/.test(read('.env.example')) && !/DSH_DESKTOP_WIDTH=1440/.test(read('.env.example')));
+    for (const f of ['docker-compose.yml', 'docker-compose.market.yml', 'docker-compose.full.yml', 'docker-compose.mini.yml']) {
+      const c = read(f);
+      for (const k of ['DSH_WATCHDOG_ENABLED', 'DSH_WATCHDOG_INTERVAL_MS', 'DSH_WATCHDOG_TIMEOUT_MS', 'DSH_WATCHDOG_FAIL_THRESHOLD', 'DSH_WATCHDOG_MAX_RESTARTS', 'DSH_WATCHDOG_RESTART_WINDOW_MS']) {
+        assert.ok(c.includes(`${k}=\${${k}:-}`), `${f} 应显式透传 ${k}`);
+      }
+    }
+    const envEx = read('.env.example');
+    assert.ok(/DSH_DESKTOP_WIDTH=1920/.test(envEx) && !/DSH_DESKTOP_WIDTH=1440/.test(envEx));
+    assert.ok(/DSH_WATCHDOG_INTERVAL_MS=30000/.test(envEx) && /DSH_WATCHDOG_TIMEOUT_MS=12000/.test(envEx));
+    assert.ok(/DSH_WATCHDOG_RESTART_WINDOW_MS=1800000/.test(envEx));
   });
 
   await check('capabilities 4-tier 变体与 DSH_INSTALL_GO / DSH_CAPABILITIES 优先级', () => {

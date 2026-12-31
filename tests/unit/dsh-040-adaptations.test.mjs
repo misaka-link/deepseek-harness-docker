@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * DSH 0.4.0-rc.1 适配专项回归单测：
+ * DSH 0.4.1-alpha.1 / 0.4.0-rc.2 适配专项回归单测：
  *   1. stale-bundles.cjs 在 conservative (known) 模式下自动清理 0.4.0 退役/移除包
  *   2. plugin-manager.js 拦截 dsh-desktop-host 与退役 dsh-experimental-ralph-bundle
  *   3. prune-runtime-deps.mjs 显式保护 node-addon-system-linux-* (landlock-run/system.node) 与 libvips-cpp.so.<ver>
- *   4. dsh-container-helper 兼容 remote:account 新服务名与默认版本回退 (0.4.0-rc.1)
- *   5. compat-policy.js 四代兼容块契约（V3 放行 0.4.0-rc.1 / 0.4.0-alpha.* / 0.3.0-rc.5 且拦 >=0.5.0-0；冻结 V2 仍拦 >=0.4.0-0）
+ *   4. dsh-container-helper 兼容 remote:account 新服务名与默认版本回退 (0.4.1-alpha.1)，dsh-browser-desktop 具 Cordis 0.4.1 fiber.isLive 守卫
+ *   5. compat-policy.js 四代兼容块契约（V3 放行 0.4.1-alpha.1 / 0.4.0-rc.2 / 0.4.0-rc.1 / 0.4.0-alpha.* / 0.3.0-rc.5 且拦 >=0.5.0-0；冻结 V2 仍拦 >=0.4.0-0）
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -165,36 +165,41 @@ try {
     assert.equal(fs.existsSync(dtsFile), false, '.d.ts should be pruned in mini');
   });
 
-  console.log('\n=== 4. dsh-container-helper 适配 remote:account 与 0.4.0-rc.1 默认版本 ===');
-  await check('client.js 优先读取 remote:account 并兼容回落 remote.account，默认兜底版本同步为 0.4.0-rc.1', () => {
+  console.log('\n=== 4. dsh-container-helper 与 dsh-browser-desktop 0.4.1-alpha.1 适配 ===');
+  await check('client.js 优先读取 remote:account 并兼容回落 remote.account，默认兜底版本同步为 0.4.1-alpha.1；dsh-browser-desktop 具备 Cordis fiber.isLive 守卫', () => {
     const src = fs.readFileSync(path.join(root, 'plugins/dsh-container-helper/client.js'), 'utf8');
     assert.ok(src.includes("ctx.get('remote:account')"), 'Expected remote:account lookup');
     assert.ok(src.includes("ctx.get('remote.account')"), 'Expected backward-compatible remote.account fallback');
-    assert.ok(src.includes("cachedVersion = '0.4.0-rc.1'"), 'Expected updated fallback version 0.4.0-rc.1');
+    assert.ok(src.includes("cachedVersion = '0.4.1-alpha.1'"), 'Expected updated fallback version 0.4.1-alpha.1');
+
+    const bdServer = fs.readFileSync(path.join(root, 'plugins/dsh-browser-desktop/index.js'), 'utf8');
+    const bdClient = fs.readFileSync(path.join(root, 'plugins/dsh-browser-desktop/client.js'), 'utf8');
+    assert.ok(bdServer.includes('isLive'), 'dsh-browser-desktop/index.js must guard async retries with fiber.isLive');
+    assert.ok(bdClient.includes('isLive'), 'dsh-browser-desktop/client.js must guard async registration with fiber.isLive');
   });
 
-  console.log('\n=== 5. compat-policy.js、version.json 与 Dockerfile 0.4.0-rc.1 契约 ===');
-  await check('BREAKING_CEILING 抬升至 0.5.0-0，Dockerfile 同步 0.4.0-rc.1 哈希与 node-addon-system 自检，compatibilityV3 适配 0.4.0-rc.1 / 0.4.0-alpha.3 / 0.4.0-alpha.2 / 0.3.0-rc.5', () => {
+  console.log('\n=== 5. compat-policy.js、version.json 与 Dockerfile 0.4.1-alpha.1 / 0.4.0-rc.2 契约 ===');
+  await check('BREAKING_CEILING 抬升至 0.5.0-0，Dockerfile 同步 0.4.1-alpha.1 哈希与 node-addon-system 自检，compatibilityV3 适配 0.4.1-alpha.1 / 0.4.0-rc.2 / 0.4.0-rc.1 / 0.4.0-alpha.* / 0.3.0-rc.5', () => {
     const compatPolicy = require(path.join(root, 'gateway/src/dsh/compat-policy.js'));
     assert.equal(compatPolicy.BREAKING_CEILING, '0.5.0-0');
     assert.equal(compatPolicy.BREAKING_CEILING_LABEL, '0.5.0');
 
     const df = fs.readFileSync(path.join(root, 'Dockerfile'), 'utf8');
-    assert.ok(df.includes('ARG DSH_VERSION="0.4.0-rc.1"'));
-    assert.ok(df.includes('sha512-Z255EeeCHrUA7b/4Wp2nR0NvlpqN/rG2Yd3Axci4/7ddnvGd/gsjLcnGjVSIEDp07eav5ZRci3g16hSOmHbJfQ=='));
+    assert.ok(df.includes('ARG DSH_VERSION="0.4.1-alpha.1"'));
+    assert.ok(df.includes('sha512-c6jh85kfdRFh57rfBJdpLxKWWR1tFDfA9bn38osIHqSar1j2Colc2Ji+mmRg3Nn20MYweVFSdyPkhCxpZ1rUtA=='));
     assert.ok(df.includes('landlock-run'));
     assert.ok(df.includes('node-addon-system-linux-${ARCH_TAG}'));
 
     const versionJson = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8'));
     const versionService = require(path.join(root, 'gateway/src/dsh/version-service.js'));
-    assert.equal(versionJson.supply.dshVersion, '0.4.0-rc.1');
+    assert.equal(versionJson.supply.dshVersion, '0.4.1-alpha.1');
     assert.equal(
       versionJson.supply.dshIntegrity,
-      'sha512-Z255EeeCHrUA7b/4Wp2nR0NvlpqN/rG2Yd3Axci4/7ddnvGd/gsjLcnGjVSIEDp07eav5ZRci3g16hSOmHbJfQ=='
+      'sha512-c6jh85kfdRFh57rfBJdpLxKWWR1tFDfA9bn38osIHqSar1j2Colc2Ji+mmRg3Nn20MYweVFSdyPkhCxpZ1rUtA=='
     );
-    assert.equal(versionJson.compatibilityV3.recommendedDsh, '0.4.0-rc.1');
-    assert.equal(versionJson.compatibilityV3.supportedDshRange, '>=0.2.3-alpha.2 <=0.4.0-rc.1');
-    for (const v of ['0.4.0-rc.1', '0.4.0-alpha.3', '0.4.0-alpha.2', '0.3.0-rc.5']) {
+    assert.equal(versionJson.compatibilityV3.recommendedDsh, '0.4.1-alpha.1');
+    assert.equal(versionJson.compatibilityV3.supportedDshRange, '>=0.2.3-alpha.2 <=0.4.1-alpha.1');
+    for (const v of ['0.4.1-alpha.1', '0.4.0-rc.2', '0.4.0-rc.1', '0.4.0-alpha.3', '0.4.0-alpha.2', '0.3.0-rc.5']) {
       assert.ok(versionJson.compatibilityV3.adaptedVersions.includes(v), `compatibilityV3.adaptedVersions must include ${v}`);
       const ev = versionService.evaluateTargetVersion(v, versionJson);
       assert.equal(ev.level, 'success', `${v} should evaluate as success`);

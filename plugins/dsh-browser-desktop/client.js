@@ -725,6 +725,7 @@ window.__ModuleLoader__.load({
           loadDesktopStatus()
             .then((data) => {
               if (!data?.desktop?.enableSidebarTab) return;
+              if (ctx.fiber && (ctx.fiber.isLive === false || ctx.fiber.isDisposed === true)) return;
               try {
                 ctx.inject(['sidebarRightTabs', 'sidebarRight'], (scopedCtx) => injectSidebarTab(scopedCtx));
               } catch (err) {

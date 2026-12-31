@@ -289,7 +289,7 @@ window.__ModuleLoader__.load({
           if (j && j.version) { cachedVersion = String(j.version); return cachedVersion; }
         }
       } catch (e) {}
-      cachedVersion = '0.4.0-rc.1';
+      cachedVersion = '0.4.1-alpha.1';
       return cachedVersion;
     }
     function activeLocale(ctx) {

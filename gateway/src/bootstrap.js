@@ -187,6 +187,7 @@ function createApp(deps = {}) {
     originVerifyManager,
     wsTracker,
     getConfigState,
+    getWatchdog: () => dshWatchdog,
     getWatchdogStatusSafe,
     getToolCacheHealer: () => toolCacheHealer,
     scheduleRestart: deps.scheduleRestart
@@ -524,7 +525,11 @@ function createApp(deps = {}) {
 
     if (DshCoreWatchdog) {
       try {
-        dshWatchdog = new DshCoreWatchdog({ dshManager });
+        dshWatchdog = new DshCoreWatchdog({
+          dshManager,
+          port: runtimeConfig.dshPort,
+          config: runtimeConfig.watchdog
+        });
         dshWatchdog.start();
       } catch (err) {
         console.error('[gateway] 启动 DSH 看门狗失败（已忽略，不影响网关运行）:', err && err.message);

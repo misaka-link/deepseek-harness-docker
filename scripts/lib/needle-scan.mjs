@@ -119,7 +119,6 @@ export function resolveDefaultScanDirs(env = process.env) {
     path.join(installDir, 'lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai'),
     path.join(installDir, 'lib/node_modules/@deepseek-ai'),
     '/usr/local/lib/node_modules/dshmarket',
-    '/usr/local/lib/node_modules/@hytime/dsh-thinking-effort',
     '/app/plugins'
   ];
 
