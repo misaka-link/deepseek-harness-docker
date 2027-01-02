@@ -41,6 +41,7 @@ eq(satisfiesRange('0.4.0-alpha.3', RANGE), true, '0.4.0-alpha.3 IN');
 eq(satisfiesRange('0.4.0-rc.1', RANGE), true, '0.4.0-rc.1 IN');
 eq(satisfiesRange('0.4.0-rc.2', RANGE), true, '0.4.0-rc.2 IN');
 eq(satisfiesRange('0.4.1-alpha.1', RANGE), true, '0.4.1-alpha.1 IN');
+eq(satisfiesRange('0.4.1-alpha.2', RANGE), true, '0.4.1-alpha.2 IN');
 eq(satisfiesRange('0.2.3-alpha.1', RANGE), false, '0.2.3-alpha.1 OUT（低于下限）');
 eq(satisfiesRange('0.2.2-rc.5', RANGE), false, '0.2.2-rc.5 OUT（低于下限）');
 eq(satisfiesRange('0.4.1-rc.1', RANGE), false, '0.4.1-rc.1 OUT（高于当前上界）');
@@ -85,7 +86,7 @@ const rLatest = versionService.evaluateTargetVersion('0.3.0-rc.4');
 eq(rLatest.level, 'success', '0.3.0-rc.4 -> success');
 eq(rLatest.isAdapted, true, '0.3.0-rc.4 -> isAdapted=true');
 
-for (const v of ['0.3.0-rc.5', '0.4.0-alpha.1', '0.4.0-alpha.2', '0.4.0-alpha.3', '0.4.0-rc.1', '0.4.0-rc.2', '0.4.1-alpha.1']) {
+for (const v of ['0.3.0-rc.5', '0.4.0-alpha.1', '0.4.0-alpha.2', '0.4.0-alpha.3', '0.4.0-rc.1', '0.4.0-rc.2', '0.4.1-alpha.1', '0.4.1-alpha.2']) {
   const r = versionService.evaluateTargetVersion(v);
   eq(r.level, 'success', `${v} -> success`);
   eq(r.kind, 'adapted', `${v} -> kind=adapted`);

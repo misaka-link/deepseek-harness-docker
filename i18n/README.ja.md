@@ -7,14 +7,14 @@
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) をすぐ使えるオールインワン Docker スイート<br>
 統合セキュアゲートウェイ · DSH 統一デザイン管理コンソール · コンテナ仮想デスクトップ · 設定スナップショットをワンコマンドで起動。
 
-[![Suite](https://img.shields.io/badge/Suite-v1.0.9-111827?style=flat-square)](../CHANGELOG.md)
+[![Suite](https://img.shields.io/badge/Suite-v1.0.10-111827?style=flat-square)](../CHANGELOG.md)
 [![DSH Engine](https://img.shields.io/badge/DSH_Engine-%E2%89%A5_0.2.3--alpha.2-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases)
 [![Node.js](https://img.shields.io/badge/Node.js-24.22.3-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Debian](https://img.shields.io/badge/Debian-13_Trixie-A81D33?style=flat-square&logo=debian&logoColor=white)](https://www.debian.org/)
 [![Arch](https://img.shields.io/badge/Arch-amd64_%C2%B7_arm64_(mini)-6B7280?style=flat-square)](#variants)
 [![GHCR](https://img.shields.io/badge/GHCR-deepseek--harness--docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://github.com/misaka-link/deepseek-harness-docker/pkgs/container/deepseek-harness-docker)
 
-スイートバージョン `1.0.9` ｜ 公式 DSH コア `>= 0.2.3-alpha.2` 対応（同梱 `0.4.1-alpha.1`）
+スイートバージョン `1.0.10` ｜ 公式 DSH コア `>= 0.2.3-alpha.2` 対応（同梱 `0.4.1-alpha.2`）
 
 **[イメージ比較](#variants)** · **[クイックスタート](#quick-start)** · **[画面プレビュー](#screenshots)** · **[環境変数](#env-vars)** · **[高度なデプロイ](#advanced)** · **[更新履歴](#changelog)**
 
@@ -75,10 +75,10 @@
 
 | バリアント | フローティング | スイートバージョン固定 | 同梱 DSH バージョン固定 | エイリアス | アーキテクチャ |
 |---|---|---|---|---|---|
-| Standard | `:latest` | `:1.0.9` · `:v1.0.9` | `:0.4.1-alpha.1` · `:dsh-0.4.1-alpha.1` | `:standard` · `:latest-standard` | `linux/amd64` |
-| Market | `:latest-market` | `:1.0.9-market` · `:v1.0.9-market` | `:0.4.1-alpha.1-market` · `:dsh-0.4.1-alpha.1-market` | `:market` | `linux/amd64` |
-| Full | `:latest-full` | `:1.0.9-full` · `:v1.0.9-full` | `:0.4.1-alpha.1-full` · `:dsh-0.4.1-alpha.1-full` | `:full` | `linux/amd64` |
-| Mini | `:latest-mini` | `:1.0.9-mini` · `:v1.0.9-mini` | `:0.4.1-alpha.1-mini` · `:dsh-0.4.1-alpha.1-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
+| Standard | `:latest` | `:1.0.10` · `:v1.0.10` | `:0.4.1-alpha.2` · `:dsh-0.4.1-alpha.2` | `:standard` · `:latest-standard` | `linux/amd64` |
+| Market | `:latest-market` | `:1.0.10-market` · `:v1.0.10-market` | `:0.4.1-alpha.2-market` · `:dsh-0.4.1-alpha.2-market` | `:market` | `linux/amd64` |
+| Full | `:latest-full` | `:1.0.10-full` · `:v1.0.10-full` | `:0.4.1-alpha.2-full` · `:dsh-0.4.1-alpha.2-full` | `:full` | `linux/amd64` |
+| Mini | `:latest-mini` | `:1.0.10-mini` · `:v1.0.10-mini` | `:0.4.1-alpha.2-mini` · `:dsh-0.4.1-alpha.2-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
 
 ベースイメージ：Standard / Market / Mini は `node:24.22.3-trixie-slim`、Full は `node:24.22.3-trixie`。
 
@@ -111,7 +111,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest
 ```
 
-<sub>バージョン固定：`:1.0.9` または `:0.4.1-alpha.1`</sub>
+<sub>バージョン固定：`:1.0.10` または `:0.4.1-alpha.2`</sub>
 
 <details>
 <summary><b>Market（ストア同梱版）</b>（<code>:latest-market</code>）· <code>dshmarket</code> プラグインマーケットをプリインストール</summary>
@@ -130,7 +130,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-market
 ```
 
-<sub>バージョン固定：`:1.0.9-market` または `:0.4.1-alpha.1-market`</sub>
+<sub>バージョン固定：`:1.0.10-market` または `:0.4.1-alpha.2-market`</sub>
 
 </details>
 
@@ -151,7 +151,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-full
 ```
 
-<sub>バージョン固定：`:1.0.9-full` または `:0.4.1-alpha.1-full`</sub>
+<sub>バージョン固定：`:1.0.10-full` または `:0.4.1-alpha.2-full`</sub>
 
 </details>
 
@@ -171,7 +171,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-mini
 ```
 
-<sub>Mini には Chromium が含まれないため、**`./data/browser` のマウントは不要**です。バージョン固定：`:1.0.9-mini` または `:0.4.1-alpha.1-mini`</sub>
+<sub>Mini には Chromium が含まれないため、**`./data/browser` のマウントは不要**です。バージョン固定：`:1.0.10-mini` または `:0.4.1-alpha.2-mini`</sub>
 
 </details>
 
@@ -214,7 +214,7 @@ docker compose up -d
 
 ### ワークスペースとアクセス認証
 
-| アクセス認証・初期設定ウィザード | 公式 DSH Web ワークスペース（`0.4.1-alpha.1`） |
+| アクセス認証・初期設定ウィザード | 公式 DSH Web ワークスペース（`0.4.1-alpha.2`） |
 | :---: | :---: |
 | ![アクセス認証](../doc/01-login-auth.png) | ![DSH Web ワークスペース](../doc/02-dsh-web.png) |
 | パスコード未設定時は `/setup` ウィザードを表示（8 言語・ダークモード対応） | ネイティブ圧縮ストリーミング透過、HTTPS 環境では自動で `wss://` へ昇格 |
@@ -346,7 +346,7 @@ DeepSeek プラットフォームの OAuth は `localhost` コールバックの
 
 ### ARM64 ホスト
 
-`mini` バリアント（`:latest-mini` / `:1.0.9-mini`）のみ `linux/amd64` + `linux/arm64` マルチアーキテクチャ Manifest を提供しており、Apple Silicon、Raspberry Pi、RK3588 などの ARM64 環境でそのまま動作します：
+`mini` バリアント（`:latest-mini` / `:1.0.10-mini`）のみ `linux/amd64` + `linux/arm64` マルチアーキテクチャ Manifest を提供しており、Apple Silicon、Raspberry Pi、RK3588 などの ARM64 環境でそのまま動作します：
 
 ```bash
 docker image inspect ghcr.io/misaka-link/deepseek-harness-docker:latest-mini -f '{{.Architecture}}'
@@ -361,6 +361,11 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 
 ## 更新履歴（直近 3 バージョン）
 
+### v1.0.10
+
+- **同梱 DSH コアを `@deepseek-ai/dsh@0.4.1-alpha.2` に更新**：サプライチェーン SHA-512 ハッシュ、内蔵ヘルパーのフォールバックバージョン、`compatibilityV3`（上限 `<=0.4.1-alpha.2`、旧互換ブロックは凍結維持）を同期。Cordis 4.3 下で `dsh-container-helper` が未注入の `ctx.locale` を直接参照していたログイン言語取得を `ctx.get('locale')` へ修正。
+- **上流 `0.4.1-alpha.2` の挙動変更**：Web 検索がテキスト/画像による画像検索とサムネイル表示に対応し、未設定時の既定プロバイダーが DeepSeek Search API（`/v1/tools/search`、未対応ゲートウェイでは `DSH_WEB_SEARCH_PROVIDER=deepseek-official` を設定可）へ切替。セッション完全削除とサイドバーでの UTF-8 ファイル直接編集・保存を追加し、長大な MCP サーバー説明は接続失敗ではなく警告付き切り詰めに変更。
+
 ### v1.0.9
 
 - **同梱 DSH コアを `@deepseek-ai/dsh@0.4.1-alpha.1` に更新（`0.4.0-rc.2` にも対応）**：サプライチェーン SHA-512 ハッシュ、内蔵ヘルパーのフォールバックバージョン、および `compatibilityV3`（上限 `<=0.4.1-alpha.1`、`0.4.1-alpha.1` と `0.4.0-rc.2` を収録）を同期し、`dsh-browser-desktop` に Cordis `0.4.1` `fiber.isLive` ガードを追加。上流 `0.4.1-alpha.1` では Agent モード（`ptc`）が標準となり、Chat / Traditional モードは詳細設定から有効化可能。
@@ -371,11 +376,6 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 
 - **同梱 DSH コアを `@deepseek-ai/dsh@0.4.0-rc.1` に更新**：サプライチェーン SHA-512 ハッシュと内蔵ヘルパーのフォールバックバージョンを同期し、`compatibilityV3` を `<=0.4.0-rc.1`（`0.4.0-rc.1` / `0.4.0-alpha.3` / `0.4.0-alpha.2` / `0.3.0-rc.5` 対応）へ更新。上流で内蔵 SQLite FTS5 セッション全文検索インデックスと Cordis 4.3 / Schemastery 3.21 安定版を追加。
 - **リバースプロキシ / CDN / WAF ゲートウェイ即時反映トグルと境界強化を追加**：Ali-CDN / Tencent EdgeOne / カスタム WAF 実 IP ヘッダおよび管理画面の即時反映設定（`HEALTHZ_PUBLIC_MINIMAL`、`COOKIE_SAMESITE=strict|lax`、`WS_TRUST_FORWARDED_HOST`、自己ロックアウト防止と 60 秒自動ロールバック付き `ORIGIN_VERIFY_ENABLED` / `HEADER` / `SECRET`）、65 秒 HTTP keep-alive 整合、20 秒 SSE ハートビート、上流ストリーム/HTML/API/スナップショットのキャッシュ抑止と `O_NOFOLLOW`、さらにループバックプロキシと WebSocket ポート間境界の強化を実装。
-
-### v1.0.7
-
-- **同梱 DSH コアを `@deepseek-ai/dsh@0.4.0-alpha.1` に更新**：サプライチェーン SHA-512 ハッシュと内蔵ヘルパーを同期し、旧コンテナ保護のため `compatibilityV2` を凍結したまま `compatibilityV3`（上限 `>=0.5.0-0`）を導入。廃止バンドル整理、非 Web ホストパッケージ遮断、`landlock-run` / `libvips` ネイティブ依存保護を拡充（上流 `0.4.0-alpha.1` は `workspace`/`schedule` を v3 へ単方向移行するため、`0.3.x` へのダウングレード時はスナップショット復元を併用してください）。
-- **統一実 IP 解析エンジンと即時反映 IP アクセス制御を追加**：`TRUSTED_PROXIES` CIDR 検証、`CLIENT_IP_HEADER` プリセット、リアルタイム接続診断バー、および IPv4/IPv6 CIDR・自己ロックアウト防止・60 秒確認自動ロールバック・WebSocket 即時切断を備えた IP ホワイトリスト/ブラックリスト（`IP_ACL_MODE` / `IP_ALLOWLIST` / `IP_DENYLIST` / `IP_ALLOWLIST_EMERGENCY`）を実装。非信頼プロキシからのヘッダ偽装と Bearer/Header 認証のレート制限漏れを修正。
 
 完全な変更履歴は [CHANGELOG.md](../CHANGELOG.md)（中国語）を参照してください。`0.x` 系の履歴は `low` ブランチにアーカイブされています。
 

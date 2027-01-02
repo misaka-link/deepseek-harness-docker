@@ -11,39 +11,57 @@
   },
   "supply": {
     "pnpmVersion": "12.5.1",
-    "dshVersion": "0.4.1-alpha.1",
-    "dshIntegrity": "sha512-c6jh85kfdRFh57rfBJdpLxKWWR1tFDfA9bn38osIHqSar1j2Colc2Ji+mmRg3Nn20MYweVFSdyPkhCxpZ1rUtA==",
+    "dshVersion": "0.4.1-alpha.2",
+    "dshIntegrity": "sha512-ho4yIgprByZQ8WphFfnkErdYuWQ5NVXTEVyJGSuOzAIkzuuMFdohXhTpX6TUgR5OzTQE7SUDMHP3ayDu6wV/VQ==",
     "marketPlugins": {
       "dshmarket": "latest"
     },
-    "note": "供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件仅保留 dshmarket@latest（每次构建拉取最新社区版本）。dshVersion 0.4.1-alpha.1 来源 npm dist-tag alpha。"
+    "note": "供应链版本：build.sh 读取本块作为默认构建参数；可用环境变量 PNPM_VERSION / DSH_VERSION 覆盖。市场预装插件仅保留 dshmarket@latest（每次构建拉取最新社区版本）。dshVersion 0.4.1-alpha.2 来源 npm dist-tag alpha。"
   },
   "latest": {
-    "version": "1.0.9",
-    "releaseDate": "2026-12-31",
-    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.9",
-    "changelog": "内置 DSH 核心升级至 0.4.1-alpha.1（同步适配 0.4.0-rc.2 与 0.4.1-alpha.1）；Market / Full 镜像移除 @hytime/dsh-thinking-effort 默认预装仅保留 dshmarket（#27）；优化 DSH 核心看门狗默认探活参数（30s 间隔 / 12s 超时）并支持管理后台热生效调参、熔断恢复与 Compose 环境变量透传（#28）",
+    "version": "1.0.10",
+    "releaseDate": "2027-01-02",
+    "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.10",
+    "changelog": "内置 DSH 核心升级至 0.4.1-alpha.2（同步适配 Cordis 4.3.1-alpha.3、网页搜图与缩略图展示、会话永久删除及侧栏文件编辑保存）；修复内置容器助手发起登录请求时在 Cordis 4.3 下读取 locale 服务回退的问题",
     "changelogList": [
-      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.4.1-alpha.1（同步适配 0.4.0-rc.2）：更新供应链 SHA-512 哈希、内置容器助手默认回退版本与 compatibilityV3 兼容矩阵（推荐版本 0.4.1-alpha.1，兼容范围 >=0.2.3-alpha.2 <=0.4.1-alpha.1，同步收录 0.4.1-alpha.1 与 0.4.0-rc.2），并为 dsh-browser-desktop 异步回调补充 Cordis 0.4.1 fiber.isLive 生命周期守卫",
-      "移除 Market / Full 镜像默认预装的 @hytime/dsh-thinking-effort 插件（#27）：预装清单仅保留 dshmarket@latest，其余社区插件可在插件市场按需自主安装；存量数据卷升级时自动清理悬空的旧预装软链与幽灵状态，并完整保留用户已独立安装的版本",
-      "优化 DSH 核心看门狗默认参数并支持热生效可调（#28）：默认探活间隔由 15s 调整为 30s、单次探活超时由 4s 放宽至 12s（保持连续失败 3 次重启与 30 分钟最多 3 次熔断保护），并在探活超时期间忽略主动停机/版本切换引发的误计失败；新增 /admin/api/dsh/watchdog 接口、8 语言管理后台可视化配置卡片与熔断一键恢复，以及全套 docker-compose*.yml 与 .env.example 的 DSH_WATCHDOG_* 环境变量透传",
-      "上游行为变更说明（0.4.0-rc.2 / 0.4.1-alpha.1）：0.4.1-alpha.1 默认启用 Agent 模式（ptc），原有聊天模式（Chat）与传统模式（Traditional）可在 DSH 高级设置中按需开启；0.4.0-rc.2 起工作区默认文件权限调整为 0644"
+      "内置 DSH 核心升级至 @deepseek-ai/dsh@0.4.1-alpha.2：更新供应链 SHA-512 完整性哈希、内置容器助手默认回退版本与 compatibilityV3 兼容矩阵（推荐版本 0.4.1-alpha.2，兼容范围 >=0.2.3-alpha.2 <=0.4.1-alpha.2，保持 compatibilityV2 及更早矩阵冻结）",
+      "修复内置容器助手（dsh-container-helper）发起 DeepSeek 账号登录时在 Cordis 4.3 下直接访问未注入的 ctx.locale 触发异常回退的问题，改用 ctx.get('locale') 读取当前 DSH 界面语言",
+      "上游行为变更说明（0.4.1-alpha.2）：网页搜索新增以文/以图搜图与缩略图展示，未配置搜索源时默认切换为 DeepSeek Search API（/v1/tools/search，自定义无该端点的网关可设 DSH_WEB_SEARCH_PROVIDER=deepseek-official）；新增会话永久删除与侧栏 UTF-8 文件编辑保存；MCP 超长服务说明改为截断告警而非断连"
     ],
     "changelogI18n": {
       "en": [
-        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.4.1-alpha.1 (also adapting 0.4.0-rc.2): sync supply-chain SHA-512 integrity hash, builtin helper fallback version, and compatibilityV3 (recommended 0.4.1-alpha.1, range <=0.4.1-alpha.1, adding both 0.4.1-alpha.1 and 0.4.0-rc.2), and add Cordis 0.4.1 fiber.isLive guards in dsh-browser-desktop async callbacks",
-        "Remove @hytime/dsh-thinking-effort from Market / Full image preinstallation (#27): keep only dshmarket@latest preinstalled so users can install community plugins on demand; upgrading volumes automatically prune dangling legacy symlinks while preserving user-installed copies",
-        "Optimize DSH Core Watchdog defaults and make parameters hot-adjustable (#28): raise default probe interval from 15s to 30s and probe timeout from 4s to 12s (keeping 3 consecutive failures and 3 restarts per 30 min circuit breaker), ignore in-flight probe failures during intentional stop/restart, add GET/POST /api/dsh/watchdog with 8-language Admin UI controls and one-click circuit-breaker resume, and forward DSH_WATCHDOG_* env vars across all docker-compose*.yml files and .env.example",
-        "Upstream behavior notes (0.4.0-rc.2 / 0.4.1-alpha.1): 0.4.1-alpha.1 defaults to Agent mode (ptc) with Chat and Traditional modes toggleable under Advanced Settings; 0.4.0-rc.2 adjusts default created file permissions to 0644"
+        "Upgrade built-in DSH core to @deepseek-ai/dsh@0.4.1-alpha.2: sync supply-chain SHA-512 integrity hash, builtin helper fallback version, and compatibilityV3 (recommended 0.4.1-alpha.2, range >=0.2.3-alpha.2 <=0.4.1-alpha.2, keeping legacy matrices frozen)",
+        "Fix builtin container helper (dsh-container-helper) OAuth sign-in locale lookup under Cordis 4.3: read active DSH UI locale via ctx.get('locale') instead of uninjected ctx.locale property access",
+        "Upstream behavior notes (0.4.1-alpha.2): web search adds text/image search with thumbnails and defaults unconfigured providers to DeepSeek Search API (/v1/tools/search; set DSH_WEB_SEARCH_PROVIDER=deepseek-official for custom gateways lacking that endpoint); adds permanent session deletion and sidebar UTF-8 file editing; truncates oversized MCP server instructions with a warning instead of failing connection"
       ]
     },
     "dshChangelogList": [
-      "默认启用 Agent 模式（ptc），Chat 聊天模式与 Traditional 传统模式移至高级设置按需开启，侧边栏新增会话文本预览",
-      "升级 Cordis fiber 生命周期语义校验（异步回调需检查 fiber.isLive）并更新 DeepSeek 凭据来源与模型目录",
-      "0.4.0-rc.2 调整新建文件默认权限为 0644，修复若干会话与工具执行细节"
+      "网页搜索支持以文搜图与以图搜图并展示缩略图；未配置搜索源时默认使用 DeepSeek Search API（/v1/tools/search）",
+      "新增会话永久删除（同步清理子代理、侧边对话与定时任务）及侧栏 UTF-8 文件编辑保存",
+      "MCP 超长服务说明改为截断告警而非断连，同步 Cordis 4.3.1-alpha.3（fiber.setInject / fiber.settle / ctx.get 单参可见性）与 session/before-append 校验事件"
     ]
   },
   "history": {
+    "1.0.9": {
+      "version": "1.0.9",
+      "releaseDate": "2026-12-31",
+      "releaseUrl": "https://github.com/misaka-link/deepseek-harness-docker/releases/tag/v1.0.9",
+      "changelog": "内置 DSH 核心升级至 0.4.1-alpha.1（同步适配 0.4.0-rc.2 与 0.4.1-alpha.1）；Market / Full 镜像移除 @hytime/dsh-thinking-effort 默认预装仅保留 dshmarket（#27）；优化 DSH 核心看门狗默认探活参数（30s 间隔 / 12s 超时）并支持管理后台热生效调参、熔断恢复与 Compose 环境变量透传（#28）",
+      "changelogList": [
+        "内置 DSH 核心升级至 @deepseek-ai/dsh@0.4.1-alpha.1（同步适配 0.4.0-rc.2）：更新供应链 SHA-512 哈希、内置容器助手默认回退版本与 compatibilityV3 兼容矩阵（推荐版本 0.4.1-alpha.1，兼容范围 >=0.2.3-alpha.2 <=0.4.1-alpha.1，同步收录 0.4.1-alpha.1 与 0.4.0-rc.2），并为 dsh-browser-desktop 异步回调补充 Cordis 0.4.1 fiber.isLive 生命周期守卫",
+        "移除 Market / Full 镜像默认预装的 @hytime/dsh-thinking-effort 插件（#27）：预装清单仅保留 dshmarket@latest，其余社区插件可在插件市场按需自主安装；存量数据卷升级时自动清理悬空的旧预装软链与幽灵状态，并完整保留用户已独立安装的版本",
+        "优化 DSH 核心看门狗默认参数并支持热生效可调（#28）：默认探活间隔由 15s 调整为 30s、单次探活超时由 4s 放宽至 12s（保持连续失败 3 次重启与 30 分钟最多 3 次熔断保护），并在探活超时期间忽略主动停机/版本切换引发的误计失败；新增 /admin/api/dsh/watchdog 接口、8 语言管理后台可视化配置卡片与熔断一键恢复，以及全套 docker-compose*.yml 与 .env.example 的 DSH_WATCHDOG_* 环境变量透传",
+        "上游行为变更说明（0.4.0-rc.2 / 0.4.1-alpha.1）：0.4.1-alpha.1 默认启用 Agent 模式（ptc），原有聊天模式（Chat）与传统模式（Traditional）可在 DSH 高级设置中按需开启；0.4.0-rc.2 起工作区默认文件权限调整为 0644"
+      ],
+      "changelogI18n": {
+        "en": [
+          "Upgrade built-in DSH core to @deepseek-ai/dsh@0.4.1-alpha.1 (also adapting 0.4.0-rc.2): sync supply-chain SHA-512 integrity hash, builtin helper fallback version, and compatibilityV3 (recommended 0.4.1-alpha.1, range <=0.4.1-alpha.1, adding both 0.4.1-alpha.1 and 0.4.0-rc.2), and add Cordis 0.4.1 fiber.isLive guards in dsh-browser-desktop async callbacks",
+          "Remove @hytime/dsh-thinking-effort from Market / Full image preinstallation (#27): keep only dshmarket@latest preinstalled so users can install community plugins on demand; upgrading volumes automatically prune dangling legacy symlinks while preserving user-installed copies",
+          "Optimize DSH Core Watchdog defaults and make parameters hot-adjustable (#28): raise default probe interval from 15s to 30s and probe timeout from 4s to 12s (keeping 3 consecutive failures and 3 restarts per 30 min circuit breaker), ignore in-flight probe failures during intentional stop/restart, add GET/POST /api/dsh/watchdog with 8-language Admin UI controls and one-click circuit-breaker resume, and forward DSH_WATCHDOG_* env vars across all docker-compose*.yml files and .env.example",
+          "Upstream behavior notes (0.4.0-rc.2 / 0.4.1-alpha.1): 0.4.1-alpha.1 defaults to Agent mode (ptc) with Chat and Traditional modes toggleable under Advanced Settings; 0.4.0-rc.2 adjusts default created file permissions to 0644"
+        ]
+      }
+    },
     "1.0.8": {
       "version": "1.0.8",
       "releaseDate": "2026-12-27",
@@ -394,9 +412,10 @@
   "compatibilityV3": {
     "schema": 3,
     "minDsh": "0.2.3-alpha.2",
-    "recommendedDsh": "0.4.1-alpha.1",
-    "supportedDshRange": ">=0.2.3-alpha.2 <=0.4.1-alpha.1",
+    "recommendedDsh": "0.4.1-alpha.2",
+    "supportedDshRange": ">=0.2.3-alpha.2 <=0.4.1-alpha.2",
     "adaptedVersions": [
+      "0.4.1-alpha.2",
       "0.4.1-alpha.1",
       "0.4.0-rc.2",
       "0.4.0-rc.1",

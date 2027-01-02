@@ -7,14 +7,14 @@
 Готовый контейнерный пакет для [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)<br>
 Единый защищённый шлюз · Панель управления в едином стиле DSH · Виртуальный рабочий стол · Снимки конфигурации — запуск одной командой.
 
-[![Suite](https://img.shields.io/badge/Suite-v1.0.9-111827?style=flat-square)](../CHANGELOG.md)
+[![Suite](https://img.shields.io/badge/Suite-v1.0.10-111827?style=flat-square)](../CHANGELOG.md)
 [![DSH Engine](https://img.shields.io/badge/DSH_Engine-%E2%89%A5_0.2.3--alpha.2-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases)
 [![Node.js](https://img.shields.io/badge/Node.js-24.22.3-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Debian](https://img.shields.io/badge/Debian-13_Trixie-A81D33?style=flat-square&logo=debian&logoColor=white)](https://www.debian.org/)
 [![Arch](https://img.shields.io/badge/Arch-amd64_%C2%B7_arm64_(mini)-6B7280?style=flat-square)](#variants)
 [![GHCR](https://img.shields.io/badge/GHCR-deepseek--harness--docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://github.com/misaka-link/deepseek-harness-docker/pkgs/container/deepseek-harness-docker)
 
-Версия пакета `1.0.9` ｜ Совместимо с официальным ядром DSH `>= 0.2.3-alpha.2` (встроено `0.4.1-alpha.1`)
+Версия пакета `1.0.10` ｜ Совместимо с официальным ядром DSH `>= 0.2.3-alpha.2` (встроено `0.4.1-alpha.2`)
 
 **[Варианты образов](#variants)** · **[Быстрый старт](#quick-start)** · **[Скриншоты](#screenshots)** · **[Переменные окружения](#env-vars)** · **[Продвинутое развёртывание](#advanced)** · **[История изменений](#changelog)**
 
@@ -75,10 +75,10 @@
 
 | Вариант | Плавающий тег | Фиксация версии пакета | Фиксация версии DSH | Псевдонимы | Архитектуры |
 |---|---|---|---|---|---|
-| Standard | `:latest` | `:1.0.9` · `:v1.0.9` | `:0.4.1-alpha.1` · `:dsh-0.4.1-alpha.1` | `:standard` · `:latest-standard` | `linux/amd64` |
-| Market | `:latest-market` | `:1.0.9-market` · `:v1.0.9-market` | `:0.4.1-alpha.1-market` · `:dsh-0.4.1-alpha.1-market` | `:market` | `linux/amd64` |
-| Full | `:latest-full` | `:1.0.9-full` · `:v1.0.9-full` | `:0.4.1-alpha.1-full` · `:dsh-0.4.1-alpha.1-full` | `:full` | `linux/amd64` |
-| Mini | `:latest-mini` | `:1.0.9-mini` · `:v1.0.9-mini` | `:0.4.1-alpha.1-mini` · `:dsh-0.4.1-alpha.1-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
+| Standard | `:latest` | `:1.0.10` · `:v1.0.10` | `:0.4.1-alpha.2` · `:dsh-0.4.1-alpha.2` | `:standard` · `:latest-standard` | `linux/amd64` |
+| Market | `:latest-market` | `:1.0.10-market` · `:v1.0.10-market` | `:0.4.1-alpha.2-market` · `:dsh-0.4.1-alpha.2-market` | `:market` | `linux/amd64` |
+| Full | `:latest-full` | `:1.0.10-full` · `:v1.0.10-full` | `:0.4.1-alpha.2-full` · `:dsh-0.4.1-alpha.2-full` | `:full` | `linux/amd64` |
+| Mini | `:latest-mini` | `:1.0.10-mini` · `:v1.0.10-mini` | `:0.4.1-alpha.2-mini` · `:dsh-0.4.1-alpha.2-mini` | `:mini` | `linux/amd64` · `linux/arm64` |
 
 Базовые образы: Standard / Market / Mini используют `node:24.22.3-trixie-slim`, Full использует `node:24.22.3-trixie`.
 
@@ -111,7 +111,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest
 ```
 
-<sub>Фиксация версии: `:1.0.9` или `:0.4.1-alpha.1`</sub>
+<sub>Фиксация версии: `:1.0.10` или `:0.4.1-alpha.2`</sub>
 
 <details>
 <summary><b>Market</b> (<code>:latest-market</code>) · Предустановлен магазин плагинов <code>dshmarket</code></summary>
@@ -130,7 +130,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-market
 ```
 
-<sub>Фиксация версии: `:1.0.9-market` или `:0.4.1-alpha.1-market`</sub>
+<sub>Фиксация версии: `:1.0.10-market` или `:0.4.1-alpha.2-market`</sub>
 
 </details>
 
@@ -151,7 +151,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-full
 ```
 
-<sub>Фиксация версии: `:1.0.9-full` или `:0.4.1-alpha.1-full`</sub>
+<sub>Фиксация версии: `:1.0.10-full` или `:0.4.1-alpha.2-full`</sub>
 
 </details>
 
@@ -171,7 +171,7 @@ docker run -d \
   ghcr.io/misaka-link/deepseek-harness-docker:latest-mini
 ```
 
-<sub>Образ Mini не содержит Chromium — **монтировать `./data/browser` не нужно**. Фиксация версии: `:1.0.9-mini` или `:0.4.1-alpha.1-mini`</sub>
+<sub>Образ Mini не содержит Chromium — **монтировать `./data/browser` не нужно**. Фиксация версии: `:1.0.10-mini` или `:0.4.1-alpha.2-mini`</sub>
 
 </details>
 
@@ -214,7 +214,7 @@ docker compose up -d
 
 ### Рабочее пространство и проверка доступа
 
-| Проверка доступа и мастер настройки | Официальный интерфейс DSH Web (`0.4.1-alpha.1`) |
+| Проверка доступа и мастер настройки | Официальный интерфейс DSH Web (`0.4.1-alpha.2`) |
 | :---: | :---: |
 | ![Проверка доступа](../doc/01-login-auth.png) | ![Интерфейс DSH Web](../doc/02-dsh-web.png) |
 | При отсутствии пароля открывает мастер `/setup` (8 языков и тёмная тема) | Прозрачное потоковое сжатие и автоматический переход на `wss://` при HTTPS |
@@ -346,7 +346,7 @@ OAuth платформы DeepSeek принимает только `localhost` в
 
 ### Узлы ARM64
 
-Вариант `mini` (`:latest-mini` / `:1.0.9-mini`) поставляется с мультиархитектурным манифестом `linux/amd64` + `linux/arm64` для Apple Silicon, Raspberry Pi, RK3588 и ARM64-серверов:
+Вариант `mini` (`:latest-mini` / `:1.0.10-mini`) поставляется с мультиархитектурным манифестом `linux/amd64` + `linux/arm64` для Apple Silicon, Raspberry Pi, RK3588 и ARM64-серверов:
 
 ```bash
 docker image inspect ghcr.io/misaka-link/deepseek-harness-docker:latest-mini -f '{{.Architecture}}'
@@ -361,6 +361,11 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 
 ## История изменений (последние 3 версии)
 
+### v1.0.10
+
+- **Встроенное ядро DSH обновлено до `@deepseek-ai/dsh@0.4.1-alpha.2`**: Синхронизированы SHA-512 хеш, резервная версия помощника и матрица `compatibilityV3` (`<=0.4.1-alpha.2`, исторические матрицы заморожены); исправлено чтение локали при входе OAuth в `dsh-container-helper` под Cordis 4.3 через `ctx.get('locale')` вместо неинжектированного `ctx.locale`.
+- **Изменения апстрима (`0.4.1-alpha.2`)**: Веб-поиск поддерживает поиск изображений по тексту и картинке с миниатюрами и без явной настройки использует DeepSeek Search API (`/v1/tools/search`; для сторонних шлюзов без этого эндпоинта задайте `DSH_WEB_SEARCH_PROVIDER=deepseek-official`); добавлены безвозвратное удаление сессий и редактирование UTF-8 файлов в боковой панели; слишком длинные инструкции MCP-сервера теперь усекаются с предупреждением вместо обрыва подключения.
+
 ### v1.0.9
 
 - **Встроенное ядро DSH обновлено до `@deepseek-ai/dsh@0.4.1-alpha.1` (с поддержкой `0.4.0-rc.2`)**: Синхронизированы SHA-512 хеш, резервная версия помощника и матрица `compatibilityV3` (`<=0.4.1-alpha.1`, добавлены `0.4.1-alpha.1` и `0.4.0-rc.2`), а в `dsh-browser-desktop` добавлены проверки `fiber.isLive` для Cordis `0.4.1`; в `0.4.1-alpha.1` режимом по умолчанию стал Agent (`ptc`), а Chat и Traditional включаются в расширенных настройках.
@@ -371,11 +376,6 @@ docker run --rm ghcr.io/misaka-link/deepseek-harness-docker:latest-mini node -p 
 
 - **Встроенное ядро DSH обновлено до `@deepseek-ai/dsh@0.4.0-rc.1`**: Синхронизированы SHA-512 хеш цепочки поставок и резервная версия помощника; матрица `compatibilityV3` обновлена до `<=0.4.0-rc.1` (охватывает `0.4.0-rc.1` / `0.4.0-alpha.3` / `0.4.0-alpha.2` / `0.3.0-rc.5`); в апстриме добавлен встроенный индекс полнотекстового поиска по сессиям SQLite FTS5 и стабильные Cordis 4.3 / Schemastery 3.21.
 - **Адаптация шлюза для обратного прокси / CDN / WAF и усиление границ**: Добавлены заголовки реального IP для Ali-CDN / Tencent EdgeOne / произвольных WAF и горячие переключатели в панели Admin (`HEALTHZ_PUBLIC_MINIMAL`, `COOKIE_SAMESITE=strict|lax`, `WS_TRUST_FORWARDED_HOST`, а также `ORIGIN_VERIFY_ENABLED` / `HEADER` / `SECRET` с защитой от самоблокировки и автооткатом через 60 с), выравнивание HTTP keep-alive 65 с, SSE heartbeat 20 с, запрет кэширования для потоков/HTML/API/снимков с `O_NOFOLLOW`, а также усиление границ loopback-прокси и межпортовой изоляции WebSocket.
-
-### v1.0.7
-
-- **Встроенное ядро DSH обновлено до `@deepseek-ai/dsh@0.4.0-alpha.1`**: Синхронизированы SHA-512 хеш и резервная версия помощника; добавлена матрица `compatibilityV3` (порог `>=0.5.0-0`) с заморозкой `compatibilityV2` для контейнеров `v1.0.4~v1.0.6`; обновлена очистка удалённых пакетов, блокировка не-Web хост-пакетов и защита нативных зависимостей `landlock-run` / `libvips` (прим.: `0.4.0-alpha.1` однонаправленно обновляет `workspace`/`schedule` до v3 — для отката на `0.3.x` восстанавливайте снимок тома).
-- **Единый движок реального IP и горячие белые/чёрные списки IP**: Добавлены CIDR-проверка `TRUSTED_PROXIES`, пресеты `CLIENT_IP_HEADER`, панель диагностики подключения и горячий контроль доступа по IP (`IP_ACL_MODE` / `IP_ALLOWLIST` / `IP_DENYLIST` / `IP_ALLOWLIST_EMERGENCY`) с IPv4/IPv6 CIDR, защитой от самоблокировки, автооткатом через 60 с и мгновенным отключением WebSocket; исправлены подмена заголовков недоверенными прокси и ограничение частоты для Bearer/Header.
 
 Полный журнал изменений ведётся в [CHANGELOG.md](../CHANGELOG.md) (на китайском языке); история версий `0.x` сохранена в ветке `low`.
 

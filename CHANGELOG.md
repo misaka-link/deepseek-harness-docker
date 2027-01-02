@@ -4,6 +4,20 @@
 
 ---
 
+## [v1.0.10] - 2027-01-02
+
+### 新增特性与优化
+- **内置 DSH 核心升级至 `@deepseek-ai/dsh@0.4.1-alpha.2`**：更新供应链 SHA-512 完整性哈希与内置容器助手默认回退版本，`compatibilityV3` 兼容矩阵更新为推荐 `0.4.1-alpha.2`、范围 `>=0.2.3-alpha.2 <=0.4.1-alpha.2`（同步收录 `0.4.1-alpha.2`），保持 `compatibilityV2` 及更早兼容矩阵冻结。
+
+### 缺陷修复
+- **修复内置容器助手登录语言读取在 Cordis 4.3 下的异常回退**：`plugins/dsh-container-helper` 发起 DeepSeek 账号登录请求时由直接读取未注入属性 `ctx.locale` 改为调用 `ctx.get('locale')`，确保 OAuth 授权页语言正确跟随当前 DSH 界面语言。
+
+### 行为变更说明
+- **上游 DSH `0.4.1-alpha.2` 行为变更提示**：
+  - 网页搜索新增以文搜图 / 以图搜图及缩略图展示；未配置 `web.searchProvider` 时默认切换为 DeepSeek Search API（`/v1/tools/search`，`deepseek-search-api`），若通过 `DEEPSEEK_BASE_URL` 指向未实现 `/v1/tools/search` 的自定义网关，可设置 `DSH_WEB_SEARCH_PROVIDER=deepseek-official` 或在网页搜索设置中切回 DeepSeek 服务端搜索；
+  - 新增会话永久删除（联带清理关联子代理、侧边对话及定时任务）与侧栏 UTF-8 文件就地编辑保存；
+  - MCP 服务器使用说明超过 `maxInstructionBytes`（默认 32 KiB）时改为截断告警而不再阻断连接；同步 Cordis `4.3.1-alpha.3`（`fiber.setInject()` / `fiber.settle()` / `ctx.get()` 单参可见性）与 `session/before-append` 插件校验事件。
+
 ## [v1.0.9] - 2026-12-31
 
 ### 新增特性与优化

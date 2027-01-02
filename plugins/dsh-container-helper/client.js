@@ -289,12 +289,19 @@ window.__ModuleLoader__.load({
           if (j && j.version) { cachedVersion = String(j.version); return cachedVersion; }
         }
       } catch (e) {}
-      cachedVersion = '0.4.1-alpha.1';
+      cachedVersion = '0.4.1-alpha.2';
       return cachedVersion;
     }
     function activeLocale(ctx) {
+      let loc = null;
+      if (ctx) {
+        try { if (typeof ctx.get === 'function') loc = ctx.get('locale'); } catch (e) {}
+        if (!loc) {
+          try { loc = ctx.locale; } catch (e) {}
+        }
+      }
       try {
-        const snap = ctx && ctx.locale && typeof ctx.locale.getSnapshot === 'function' ? ctx.locale.getSnapshot() : null;
+        const snap = loc && typeof loc.getSnapshot === 'function' ? loc.getSnapshot() : null;
         if (snap && snap.active) return snap.active;
       } catch (e) {}
       return zh ? 'zh-CN' : 'en-US';
